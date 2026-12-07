@@ -58,6 +58,14 @@
       "description": "Tarot reading web platform",
       "year": "2026",
       "url": "https://the-clairvoyant.giaophng26.workers.dev"
+    },
+    {
+      "id": "playgrounds",
+      "posted": false,
+      "title": "PLAYGROUNDS",
+      "description": "spontaneously do something",
+      "year": "",
+      "url": ""
     }
   ]
 }

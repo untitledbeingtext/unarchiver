@@ -54,5 +54,46 @@
   },
   "the_witch": {
     "layout": "default"
+  },
+  "playgrounds": {
+    "layout": "stacked_toys",
+    "backgroundColor": "#fffbe0",
+    "items": [
+      {
+        "label": "01",
+        "title": "Threshole Experiment",
+        "img": "imgwebp/play1.webp"
+      },
+      {
+        "label": "02",
+        "title": "Threshole Experiment",
+        "img": "imgwebp/play2.webp"
+      },
+      {
+        "label": "03",
+        "title": "",
+        "img": "imgwebp/IMG_2975.webp"
+      },
+      {
+        "label": "04",
+        "title": "",
+        "img": "imgwebp/IMG_3098.webp"
+      },
+      {
+        "label": "05",
+        "title": "",
+        "img": "imgwebp/pettit.webp"
+      },
+      {
+        "label": "06",
+        "title": "",
+        "img": "imgwebp/fish.webp"
+      },
+      {
+        "label": "07",
+        "title": "",
+        "img": "imgwebp/play3.webp"
+      }
+    ]
   }
 }

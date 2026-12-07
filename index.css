@@ -38,7 +38,7 @@ body {
   padding: 20px 22px 24px;
   font-size: 15px;
   font-family: 'Courier New', Courier, monospace;
-  background-color: #f7f5f4fa;
+  background-color: #f3f3f0f7;
   background-position: center;
   position: relative;
   z-index: 3;
@@ -168,10 +168,10 @@ body {
 }
 
 .archive-table tbody tr:hover {
-  background-color:rgba(254, 247, 130, 0.9);
+  background-color: #e7f70e;
 }
 
-/* Các tờ note preview dự án đặt trên màn hình */
+/* previews */
 .preview-stack {
   position: fixed;
   inset: 0;
@@ -181,6 +181,7 @@ body {
 
 .preview-card {
   position: fixed;
+  z-index: 2;
   min-height: 92px;
   padding: 12px 14px;
   background-color: #fffbe0;
@@ -210,7 +211,7 @@ body {
   filter: drop-shadow(0 7px 3px rgba(0, 0, 0, 0.22));
 }
 
-/* Khi hover tên dự án ở tờ note vàng -> tờ note tương ứng nổi bật */
+/* yellow */
 .preview-card.is-enlarged {
   transform: scale(1.08);
   z-index: 5;
@@ -235,10 +236,10 @@ body {
   opacity: 0.85;
 }
 
-/* --- Tờ note preview THE WITCH: nền nâu, grid mờ, pixel màu neon --- */
+/* neon hover*/
 .preview-card--witch {
   --grid: 8px;
-  --title-cols: 42;
+  --title-cols: 30;
   --offset-cols: 2;
   --witch-bg: #4e4035;
   --witch-grid-line: rgba(231, 247, 14, 0.14);
@@ -262,6 +263,7 @@ body {
   align-items: center;
   gap: calc(var(--grid) * 1);
   color: var(--witch-neon);
+  z-index: 2;
 }
 
 .preview-card--witch.is-enlarged {
@@ -278,12 +280,13 @@ body {
   image-rendering: pixelated;
 }
 
-/* --- 4 con Mọng Cheese --- */
+/* cheeeses*/
 .preview-card--mong-cheese {
   width: 240px;
   height: 240px;
   min-height: 240px;
   padding: 0;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -328,13 +331,58 @@ body {
   color: #4e4035;
 }
 
-/* --- Layout thẻ note nhúng Behance (embed) --- */
+/* play*/
+.preview-card--stacked-toy {
+  width: 300px;
+  min-width: 300px;
+  max-width: 300px;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  border: none;
+  z-index: 1;
+  background-color: transparent !important;
+  box-sizing: border-box;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 5px 2px rgba(0, 0, 0, 0.14));
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s ease,
+    filter 0.25s ease;
+}
+
+.preview-card--stacked-toy:active,
+.preview-card--stacked-toy.is-dragging {
+  transition: none !important;
+  cursor: grabbing;
+  z-index: 9 !important;
+  transform: scale(1.04);
+}
+
+.preview-card--stacked-toy.is-stacked {
+  filter: drop-shadow(0 5px 3px rgba(0, 0, 0, 0.22));
+}
+
+.stacked-toy-img {
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  pointer-events: none;
+  display: block;
+}
+
+/* behance*/
 .preview-card--embed {
   width: 432px;
   max-width: 94vw;
   display: flex;
   flex-direction: column;
   border-radius: 0;
+  z-index: 2;
 }
 
 .preview-embed-box {
@@ -359,7 +407,7 @@ body {
   transform-origin: center center;
 }
 
-/* --- Layout thẻ note tủ lạnh --- */
+/* fridges*/
 .preview-card--fridge {
   width: 320px;
   height: auto;
@@ -369,6 +417,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  z-index: 2;
 }
 
 .preview-card--fridge.is-enlarged {
@@ -481,7 +530,7 @@ body {
   transition: opacity 1s ease-in-out;
 }
 
-/* Chạy khi hover mục UNTITLED_BEING.TXT trên note vàng (.is-enlarged) HOẶC hover trực tiếp lên tờ preview tủ lạnh */
+/* fridge hover*/
 .preview-card--fridge.is-enlarged .fridge-visual,
 .preview-card--fridge:hover .fridge-visual {
   transform: translateX(0);
@@ -712,6 +761,21 @@ body {
     height: 96px;
     min-height: 96px;
     padding: 0;
+  }
+
+  .preview-card--stacked-toy {
+    width: 180px;
+    min-width: 180px;
+    max-width: 180px;
+    height: auto;
+    max-height: none;
+    padding: 0;
+  }
+
+  .stacked-toy-img {
+    width: 100%;
+    height: auto;
+    max-height: none;
   }
 
   .preview-card--embed {

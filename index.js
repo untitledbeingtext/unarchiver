@@ -42,7 +42,7 @@
   const noteEl = document.querySelector(".note");
   const previewStackEl = document.getElementById("previewStack");
 
-  // --- PREVIEW THE WITCH: CHỈ HIỂN THỊ 1 LÁ BÀI (BỎ TITLE VERTICAL) ---
+  // WITCH 
   let witchCardsPool = [];
   let currentWitchCard = null;
   let lastWitchIndex = -1;
@@ -123,14 +123,14 @@
           return await res.json();
         }
       } catch {
-        // Thử đường dẫn tiếp theo
+        // NEXT
       }
     }
     return null;
   }
 
-  // --- HỖ TRỢ TÍNH TOÁN VỊ TRÍ RẢI RÁC KHÔNG CHỒNG LẤP ---
-  function getOverlapArea(a, b, pad = 12) {
+  // PLACING ---
+  function getOverlapArea(a, b, pad = 16) {
     const ax1 = a.left - pad;
     const ay1 = a.top - pad;
     const ax2 = a.left + a.width + pad;
@@ -144,6 +144,15 @@
     const dx = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
     const dy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
     return dx * dy;
+  }
+
+  function rectsOverlap(a, b, pad = 16) {
+    return !(
+      a.left + a.width + pad <= b.left ||
+      a.left - pad >= b.left + b.width ||
+      a.top + a.height + pad <= b.top ||
+      a.top - pad >= b.top + b.height
+    );
   }
 
   function getForbiddenRects() {
@@ -165,59 +174,110 @@
     const maxLeft = Math.max(GRID_SIZE, Math.floor((width - cardW - GRID_SIZE) / GRID_SIZE) * GRID_SIZE);
     const maxTop = Math.max(GRID_SIZE, Math.floor((height - cardH - bottomReserve) / GRID_SIZE) * GRID_SIZE);
 
-    let bestSpot = { left: GRID_SIZE, top: GRID_SIZE };
-    let minOverlap = Infinity;
-
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 500; i++) {
       const candLeft = snapToGrid(GRID_SIZE + Math.random() * Math.max(0, maxLeft - GRID_SIZE));
       const candTop = snapToGrid(GRID_SIZE + Math.random() * Math.max(0, maxTop - GRID_SIZE));
       const candidate = { left: candLeft, top: candTop, width: cardW, height: cardH };
 
-      let totalOverlap = 0;
-      for (const rect of blockedRects) {
-        totalOverlap += getOverlapArea(candidate, rect, 12);
-        if (totalOverlap >= minOverlap) break;
-      }
+      const hits = blockedRects.some((rect) => rectsOverlap(candidate, rect, 16));
+      if (!hits) return candidate;
+    }
 
-      if (totalOverlap === 0) {
-        return candidate;
-      }
-
-      if (totalOverlap < minOverlap) {
-        minOverlap = totalOverlap;
-        bestSpot = candidate;
+    for (let y = GRID_SIZE; y <= maxTop; y += GRID_SIZE * 2) {
+      for (let x = GRID_SIZE; x <= maxLeft; x += GRID_SIZE * 2) {
+        const candidate = { left: snapToGrid(x), top: snapToGrid(y), width: cardW, height: cardH };
+        const hits = blockedRects.some((rect) => rectsOverlap(candidate, rect, 12));
+        if (!hits) return candidate;
       }
     }
 
+    let bestSpot = { left: GRID_SIZE, top: GRID_SIZE };
+    let minOverlap = Infinity;
+    for (let y = GRID_SIZE; y <= maxTop; y += GRID_SIZE * 2) {
+      for (let x = GRID_SIZE; x <= maxLeft; x += GRID_SIZE * 2) {
+        const candidate = { left: snapToGrid(x), top: snapToGrid(y), width: cardW, height: cardH };
+        let overlap = 0;
+        for (const rect of blockedRects) {
+          overlap += getOverlapArea(candidate, rect, 8);
+          if (overlap >= minOverlap) break;
+        }
+        if (overlap < minOverlap) {
+          minOverlap = overlap;
+          bestSpot = candidate;
+        }
+      }
+    }
     return bestSpot;
   }
 
-  // --- 4 CON MỌNG CHEESE: RẢI RÁC <-> XẾP HÀNG BOTTOM CENTER ---
-  let isMongCheeseHovered = false;
+  //CHEESE PLACING
+  let isMongCheeseArranged = false;
 
   function getMongCheeseCards() {
     if (!previewStackEl) return [];
     return Array.from(previewStackEl.querySelectorAll(".preview-card--mong-cheese"));
   }
 
-  function layoutMongCheeseScattered(placedRects = []) {
+  function layoutMongCheeseScattered(allBlockedRects = []) {
     const cards = getMongCheeseCards();
     if (!cards.length) return;
 
-    const blockedRects = [...getForbiddenRects(), ...placedRects];
+    const { width, height } = getViewportSize();
+    const bottomReserve = 110;
+    const activeBlocked = [...allBlockedRects];
 
-    cards.forEach((card) => {
+    const quadrants = [
+      { minX: GRID_SIZE, maxX: width * 0.45, minY: GRID_SIZE, maxY: height * 0.45 },
+      { minX: width * 0.55, maxX: width - GRID_SIZE, minY: GRID_SIZE, maxY: height * 0.45 },
+      { minX: GRID_SIZE, maxX: width * 0.45, minY: height * 0.45, maxY: height - bottomReserve },
+      { minX: width * 0.55, maxX: width - GRID_SIZE, minY: height * 0.45, maxY: height - bottomReserve }
+    ];
+
+    cards.forEach((card, idx) => {
       card.classList.remove("is-lined-up");
-      const cardW = card.offsetWidth || 128;
-      const cardH = card.offsetHeight || 128;
+      const rect = card.getBoundingClientRect();
+      const cardW = Math.ceil(rect.width) || 128;
+      const cardH = Math.ceil(rect.height) || 128;
 
-      const spot = findNonOverlappingSpot(cardW, cardH, blockedRects, 110);
-      card.style.left = `${spot.left}px`;
-      card.style.top = `${spot.top}px`;
+      const q = quadrants[idx % quadrants.length];
+      const qMinLeft = Math.max(GRID_SIZE, Math.floor(q.minX / GRID_SIZE) * GRID_SIZE);
+      const qMaxLeft = Math.max(
+        qMinLeft,
+        Math.min(
+          Math.floor((width - cardW - GRID_SIZE) / GRID_SIZE) * GRID_SIZE,
+          Math.floor((q.maxX - cardW) / GRID_SIZE) * GRID_SIZE
+        )
+      );
+      const qMinTop = Math.max(GRID_SIZE, Math.floor(q.minY / GRID_SIZE) * GRID_SIZE);
+      const qMaxTop = Math.max(
+        qMinTop,
+        Math.min(
+          Math.floor((height - cardH - bottomReserve) / GRID_SIZE) * GRID_SIZE,
+          Math.floor((q.maxY - cardH) / GRID_SIZE) * GRID_SIZE
+        )
+      );
 
-      const placed = { left: spot.left, top: spot.top, width: cardW, height: cardH };
-      placedRects.push(placed);
-      blockedRects.push(placed);
+      let chosen = null;
+
+      for (let i = 0; i < 200; i++) {
+        const candLeft = snapToGrid(qMinLeft + Math.random() * Math.max(0, qMaxLeft - qMinLeft));
+        const candTop = snapToGrid(qMinTop + Math.random() * Math.max(0, qMaxTop - qMinTop));
+        const candidate = { left: candLeft, top: candTop, width: cardW, height: cardH };
+
+        if (!activeBlocked.some((r) => rectsOverlap(candidate, r, 14))) {
+          chosen = candidate;
+          break;
+        }
+      }
+
+      if (!chosen) {
+        chosen = findNonOverlappingSpot(cardW, cardH, activeBlocked, bottomReserve);
+      }
+
+      card.style.left = `${chosen.left}px`;
+      card.style.top = `${chosen.top}px`;
+
+      activeBlocked.push({ left: chosen.left, top: chosen.top, width: cardW, height: cardH });
     });
   }
 
@@ -225,7 +285,7 @@
     const cards = getMongCheeseCards();
     if (!cards.length) return;
     const { width, height } = getViewportSize();
-    const gap = GRID_SIZE * 2; // 16px
+    const gap = GRID_SIZE * 2;
 
     const totalWidth = cards.reduce((sum, c, idx) => {
       const w = c.offsetWidth || 128;
@@ -246,70 +306,158 @@
     });
   }
 
-  function setMongCheeseLineup(active) {
-    isMongCheeseHovered = Boolean(active);
+  function arrangeMongCheeseAndStay() {
+    isMongCheeseArranged = true;
     clearTimeout(enlargeTimer);
 
     const triggerEl = document.querySelector(`.title-trigger[data-preview-id="mong_cheese"]`);
     if (triggerEl) {
-      triggerEl.classList.toggle("is-active", isMongCheeseHovered);
+      triggerEl.classList.add("is-active");
     }
 
-    if (isMongCheeseHovered) {
-      layoutMongCheeseBottomCenter();
-    } else {
-      const otherCardsRects = previewStackEl
-        ? Array.from(previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese)")).map((c) => {
-          const r = c.getBoundingClientRect();
-          return { left: r.left, top: r.top, width: r.width, height: r.height };
-        })
-        : [];
-      layoutMongCheeseScattered(otherCardsRects);
-    }
+    layoutMongCheeseBottomCenter();
   }
 
-  // Đặt các tờ note dự án ngẫu nhiên trên màn hình, bám lưới 8px và không đè lên nhau
+  // PLAYGROUND PLACING 
+  let isStackedToysArranged = false;
+
+  function getStackedToyCards() {
+    if (!previewStackEl) return [];
+    return Array.from(previewStackEl.querySelectorAll(".preview-card--stacked-toy"));
+  }
+
+  function layoutStackedToysScattered(blockedRects = []) {
+    const cards = getStackedToyCards();
+    if (!cards.length) return;
+
+    const activeBlocked = [...blockedRects];
+
+    cards.forEach((card) => {
+      card.classList.remove("is-stacked");
+      card.style.zIndex = "1";
+      const rect = card.getBoundingClientRect();
+      const cardW = Math.ceil(rect.width) || 300;
+      const cardH = Math.ceil(rect.height) || 220;
+
+      const spot = findNonOverlappingSpot(cardW, cardH, activeBlocked, 96);
+      card.style.left = `${spot.left}px`;
+      card.style.top = `${spot.top}px`;
+
+      activeBlocked.push({ left: spot.left, top: spot.top, width: cardW, height: cardH });
+    });
+  }
+
+  function layoutStackedToysAsStack() {
+    const cards = getStackedToyCards();
+    if (!cards.length) return;
+    const { width, height } = getViewportSize();
+
+    const firstW = cards[0].offsetWidth || 300;
+    const maxCardH = Math.max(...cards.map((c) => c.offsetHeight || 220));
+    const stepOffset = GRID_SIZE;
+
+    const stackSpanW = firstW + (cards.length - 1) * stepOffset;
+    const stackSpanH = maxCardH + (cards.length - 1) * stepOffset;
+
+    const baseLeft = snapToGrid(Math.max(GRID_SIZE, width - stackSpanW - GRID_SIZE * 4));
+    const baseTop = snapToGrid(Math.max(GRID_SIZE, height - stackSpanH - GRID_SIZE * 14));
+
+    cards.forEach((card, idx) => {
+      card.classList.add("is-stacked");
+      card.style.left = `${snapToGrid(baseLeft + idx * stepOffset)}px`;
+      card.style.top = `${snapToGrid(baseTop + idx * stepOffset)}px`;
+      card.style.zIndex = String(1 + idx * 0.1);
+    });
+  }
+
+  function arrangePlaygroundsAndStay() {
+    isStackedToysArranged = true;
+    clearTimeout(enlargeTimer);
+
+    const triggerEl = document.querySelector(`.title-trigger[data-preview-id="playgrounds"]`);
+    if (triggerEl) {
+      triggerEl.classList.add("is-active");
+    }
+
+    layoutStackedToysAsStack();
+  }
+
   function placeProjectNotesRandomly() {
     if (!previewStackEl) return;
-    const cards = Array.from(previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese)"));
-    const placedRects = [];
-    const blockedRects = [...getForbiddenRects()];
+    const forbiddenOnly = getForbiddenRects();
+    const blockedRects = [...forbiddenOnly];
 
-    const sortedCards = [...cards].sort((a, b) => {
-      const areaA = (a.offsetWidth || 240) * (a.offsetHeight || 92);
-      const areaB = (b.offsetWidth || 240) * (b.offsetHeight || 92);
-      return areaB - areaA;
+    if (isStackedToysArranged) {
+      layoutStackedToysAsStack();
+      getStackedToyCards().forEach((c) => {
+        const r = c.getBoundingClientRect();
+        blockedRects.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+      });
+    } else {
+      layoutStackedToysScattered(blockedRects);
+      getStackedToyCards().forEach((c) => {
+        const r = c.getBoundingClientRect();
+        blockedRects.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+      });
+    }
+
+    const otherCards = Array.from(
+      previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese):not(.preview-card--stacked-toy)")
+    );
+    const sortedOthers = [...otherCards].sort((a, b) => {
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      return rb.width * rb.height - ra.width * ra.height;
     });
 
-    sortedCards.forEach((card) => {
-      const cardW = card.offsetWidth || 240;
-      const cardH = card.offsetHeight || 92;
+    sortedOthers.forEach((card) => {
+      card.style.zIndex = "2";
+      const rect = card.getBoundingClientRect();
+      const cardW = Math.ceil(rect.width) || 240;
+      const cardH = Math.ceil(rect.height) || 92;
 
       const spot = findNonOverlappingSpot(cardW, cardH, blockedRects, 96);
       card.style.left = `${spot.left}px`;
       card.style.top = `${spot.top}px`;
 
-      const placed = { left: spot.left, top: spot.top, width: cardW, height: cardH };
-      placedRects.push(placed);
-      blockedRects.push(placed);
+      blockedRects.push({ left: spot.left, top: spot.top, width: cardW, height: cardH });
     });
 
-    layoutMongCheeseScattered(placedRects);
+    if (isMongCheeseArranged) {
+      layoutMongCheeseBottomCenter();
+    } else {
+      layoutMongCheeseScattered(blockedRects);
+    }
   }
 
   function keepProjectNotesInViewport() {
     if (!previewStackEl) return;
     const { width, height } = getViewportSize();
-    previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese)").forEach((card) => {
-      const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
-      const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
-      const curLeft = parseInt(card.style.left, 10) || 0;
-      const curTop = parseInt(card.style.top, 10) || 0;
-      card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
-      card.style.top = `${Math.max(0, Math.min(snapToGrid(curTop), maxTop))}px`;
-    });
+    previewStackEl
+      .querySelectorAll(".preview-card:not(.preview-card--mong-cheese):not(.preview-card--stacked-toy)")
+      .forEach((card) => {
+        const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
+        const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+        const curLeft = parseInt(card.style.left, 10) || 0;
+        const curTop = parseInt(card.style.top, 10) || 0;
+        card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
+        card.style.top = `${Math.max(0, Math.min(snapToGrid(curTop), maxTop))}px`;
+      });
 
-    if (isMongCheeseHovered) {
+    if (isStackedToysArranged) {
+      layoutStackedToysAsStack();
+    } else {
+      previewStackEl.querySelectorAll(".preview-card--stacked-toy").forEach((card) => {
+        const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
+        const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+        const curLeft = parseInt(card.style.left, 10) || 0;
+        const curTop = parseInt(card.style.top, 10) || 0;
+        card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
+        card.style.top = `${Math.max(0, Math.min(snapToGrid(curTop), maxTop))}px`;
+      });
+    }
+
+    if (isMongCheeseArranged) {
       layoutMongCheeseBottomCenter();
     } else {
       previewStackEl.querySelectorAll(".preview-card--mong-cheese").forEach((card) => {
@@ -327,7 +475,16 @@
 
   function setEnlargeProjectNote(id, enlarge) {
     if (id === "mong_cheese") {
-      setMongCheeseLineup(enlarge);
+      if (enlarge) {
+        arrangeMongCheeseAndStay();
+      }
+      return;
+    }
+
+    if (id === "playgrounds") {
+      if (enlarge) {
+        arrangePlaygroundsAndStay();
+      }
       return;
     }
 
@@ -339,7 +496,12 @@
     if (!targetCard) return;
 
     previewStackEl.querySelectorAll(".preview-card").forEach((c) => c.classList.remove("is-enlarged"));
-    document.querySelectorAll(".title-trigger").forEach((t) => t.classList.remove("is-active"));
+    document.querySelectorAll(".title-trigger").forEach((t) => {
+      const pId = t.getAttribute("data-preview-id");
+      if (!(pId === "mong_cheese" && isMongCheeseArranged) && !(pId === "playgrounds" && isStackedToysArranged)) {
+        t.classList.remove("is-active");
+      }
+    });
 
     if (enlarge) {
       if (id === "the_witch") {
@@ -437,7 +599,6 @@
   function renderPreviewCard(item, idx, noteConfig = {}) {
     const itemId = item.id || `item_${idx}`;
 
-    // Chỉ ẩn preview card của NOTES FROM UNDERGROUND (ascii_experiment)
     if (itemId === "ascii_experiment") {
       return "";
     }
@@ -478,6 +639,29 @@
               data-cheese-index="${sIdx}"
               aria-label="${item.title || "MỌNG CHEESE"} ${label}">
               ${visualHtml}
+            </aside>
+          `;
+        })
+        .join("");
+    }
+
+    if (itemId === "playgrounds" || noteConfig.layout === "stacked_toys") {
+      const toys = Array.isArray(noteConfig.items) ? noteConfig.items : [];
+
+      return toys
+        .map((t, tIdx) => {
+          const label = t.label || `0${tIdx + 1}`;
+          const title = t.title || `TOY ${label}`;
+          const imgHtml = t.img
+            ? `<img class="stacked-toy-img" src="${t.img}" alt="${title}" draggable="false" onerror="this.style.display='none'">`
+            : `<div class="stacked-toy-img" style="width:300px;height:200px;display:flex;align-items:center;justify-content:center;font-weight:bold;">${label}</div>`;
+
+          return `
+            <aside class="preview-card preview-card--stacked-toy"
+              data-preview-id="playgrounds"
+              data-toy-index="${tIdx}"
+              aria-label="${title}">
+              ${imgHtml}
             </aside>
           `;
         })
@@ -653,7 +837,6 @@
         previewStackEl.querySelectorAll(".preview-card").forEach((card) => {
           const previewId = card.getAttribute("data-preview-id");
 
-          // Khi hover trực tiếp vào card THE WITCH cũng đổi lá bài random
           if (previewId === "the_witch") {
             let witchHoveredRecently = false;
             card.addEventListener("mouseenter", () => {
@@ -685,6 +868,18 @@
 
         bindScrollGalleryWheelIsolation(previewStackEl);
         placeProjectNotesRandomly();
+
+        previewStackEl.querySelectorAll("img").forEach((img) => {
+          if (!img.complete) {
+            img.addEventListener("load", () => {
+              if (!isStackedToysArranged) {
+                placeProjectNotesRandomly();
+              } else {
+                layoutStackedToysAsStack();
+              }
+            }, { once: true });
+          }
+        });
       }
 
       tbodyEl.querySelectorAll(".title-trigger").forEach((trigger) => {
@@ -755,7 +950,6 @@
     return { scrollX, scrollY };
   }
 
-  // gridsnap
   let scrollSnapTimer = null;
   let isSnappingScroll = false;
 
@@ -790,7 +984,7 @@
     scrollSnapTimer = setTimeout(snapWindowScrollToGrid, 90);
   }, { passive: true });
 
-  // --- QUẢN LÝ TỜ NOTE VÀNG (DRAG + GRID SNAP) ---
+  // YELLOW NOTE---
   let hasUserDraggedNote = false;
 
   function keepNoteInViewport() {
@@ -941,7 +1135,7 @@
     centerConsoleBottom();
   }
 
-  // --- CANVAS & LOGIC TRỒNG CÂY ---
+  // PLANTING ---
   const canvas = document.createElement("canvas");
   canvas.style.position = "fixed";
   canvas.style.top = "0";
