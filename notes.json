@@ -1,0 +1,58 @@
+{
+  "behance_2025": {
+    "layout": "embed",
+    "linkLabel": "VIEW ON BEHANCE ↗",
+    "embedSrc": "https://www.behance.net/embed/project/235634995?ilo0=1",
+    "embedWidth": 404,
+    "embedHeight": 316
+    },
+  "untitled_being_2026": {
+    "layout": "fridge",
+    "linkLabel": "Explore my fridge ↗",
+    "backgroundImage": "#fef782",
+    "headline": {
+      "prefix": "IS SOMEBODY<br>GONNA MATCH<br>MY ",
+      "defaultWord": "FREAK?",
+      "hoverWord": "FRIDGE?",
+      "highlightBg": "#e7f70e"
+    },
+    "fridgeImages": {
+      "closed": "imgwebp/Group 9a.webp",
+      "open": "imgwebp/Group 8a.webp"
+    },
+    "compartments": [
+      "FREEZER COMPARTMENT",
+      "FRIDGE COMPARTMENT",
+      "CRISPER DRAWER"
+    ],
+    "arrowIcon": "imgwebp/down-arrow.svg",
+    "boxBg": "#f5f5dc"
+  },
+  "ascii_experiment": {
+    "layout": "default"
+  },
+  "mong_cheese": {
+    "layout": "mong_cheese",
+    "sprites": [
+      {
+        "label": "01",
+        "img": "imgwebp/cheese.webp"
+      },
+      {
+        "label": "02",
+        "img": "imgwebp/flan.webp"
+      },
+      {
+        "label": "03",
+        "img": "imgwebp/mousse.webp"
+      },
+      {
+        "label": "04",
+        "img": "imgwebp/tiramissu.webp"
+      }
+    ]
+  },
+  "the_witch": {
+    "layout": "default"
+  }
+}

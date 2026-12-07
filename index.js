@@ -1,5 +1,5 @@
 (async function initPixelGarden() {
-  const GRID_SIZE = 10;
+  const GRID_SIZE = 8;
 
   const FALLBACK_DATA = {
     palette: [
@@ -10,10 +10,10 @@
       { stem: "#556B2F", head: "#E07A5F" },
       { stem: "#9babaa", head: "#4f181d" },
       { stem: "#b0b735", head: "#e49cff" },
-      { stem: "#556B2F", head: "#b0b735" },
       { stem: "#57552e", head: "#e3a3a4" },
       { stem: "#b0b735", head: "#f3c817" },
-      { stem: "#6a332c", head: "#f58021" }
+      { stem: "#6a332c", head: "#f58021" },
+      { stem: "#556B2F", head: "#b0b735" }
     ],
     flowers: []
   };
@@ -29,12 +29,6 @@
     console.warn("Live server json load", err);
   }
 
-  const flowersList = flowerLibrary.flowers || [];
-  const paletteList = flowerLibrary.palette || FALLBACK_DATA.palette;
-
-  document.documentElement.style.overscrollBehavior = "none";
-  document.body.style.overscrollBehavior = "none";
-
   function snapToGrid(value) {
     return Math.round(value / GRID_SIZE) * GRID_SIZE;
   }
@@ -45,59 +39,316 @@
     return { width, height };
   }
 
-  function getClampedScroll() {
-    const { width, height } = getViewportSize();
-    const docWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, width);
-    const docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, height);
+  const noteEl = document.querySelector(".note");
+  const previewStackEl = document.getElementById("previewStack");
 
-    const maxScrollX = Math.max(0, docWidth - width);
-    const maxScrollY = Math.max(0, docHeight - height);
+  // --- PREVIEW THE WITCH: CHỈ HIỂN THỊ 1 LÁ BÀI (BỎ TITLE VERTICAL) ---
+  let witchCardsPool = [];
+  let currentWitchCard = null;
+  let lastWitchIndex = -1;
 
-    const rawScrollX = Math.max(0, Math.min(window.scrollX, maxScrollX));
-    const rawScrollY = Math.max(0, Math.min(window.scrollY, maxScrollY));
+  function drawPixelPatternToCanvas(
+    canvasEl,
+    pattern,
+    cellPx = GRID_SIZE,
+    primaryColor = "#4e4035",
+    accentColor = "#8B9E44"
+  ) {
+    if (!canvasEl) return;
+    const rows = Array.isArray(pattern) ? pattern.length : 0;
+    const cols = rows > 0 && pattern[0] ? pattern[0].length : 0;
+    if (!rows || !cols) return;
 
-    const scrollX = Math.min(snapToGrid(rawScrollX), maxScrollX);
-    const scrollY = Math.min(snapToGrid(rawScrollY), maxScrollY);
+    canvasEl.width = cols * cellPx;
+    canvasEl.height = rows * cellPx;
+    canvasEl.style.width = `${cols * cellPx}px`;
+    canvasEl.style.height = `${rows * cellPx}px`;
 
-    return { scrollX, scrollY };
-  }
+    const cCtx = canvasEl.getContext("2d");
+    cCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
 
-  // gridsnap
-  let scrollSnapTimer = null;
-  let isSnappingScroll = false;
-
-  function snapWindowScrollToGrid() {
-    const { width, height } = getViewportSize();
-    const docWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, width);
-    const docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, height);
-
-    const maxScrollX = Math.max(0, docWidth - width);
-    const maxScrollY = Math.max(0, docHeight - height);
-
-    const currentX = window.scrollX;
-    const currentY = window.scrollY;
-
-    const snappedX = Math.max(0, Math.min(snapToGrid(currentX), maxScrollX));
-    const snappedY = Math.max(0, Math.min(snapToGrid(currentY), maxScrollY));
-
-    if (Math.abs(currentX - snappedX) >= 1 || Math.abs(currentY - snappedY) >= 1) {
-      isSnappingScroll = true;
-      window.scrollTo({
-        left: snappedX,
-        top: snappedY,
-        behavior: "smooth"
-      });
-      setTimeout(() => {
-        isSnappingScroll = false;
-      }, 150);
+    for (let r = 0; r < rows; r++) {
+      const line = pattern[r] || "";
+      for (let c = 0; c < line.length; c++) {
+        const ch = line[c];
+        if (!ch || ch === ".") continue;
+        cCtx.fillStyle = ch === "P" ? primaryColor : accentColor;
+        cCtx.fillRect(c * cellPx + 0.5, r * cellPx + 0.5, cellPx - 1, cellPx - 1);
+      }
     }
   }
 
-  window.addEventListener("scroll", () => {
-    if (isSnappingScroll) return;
-    clearTimeout(scrollSnapTimer);
-    scrollSnapTimer = setTimeout(snapWindowScrollToGrid, 90);
-  }, { passive: true });
+  function syncWitchPreviewLayout(card) {
+    const witchCardEl = previewStackEl
+      ? previewStackEl.querySelector(".preview-card--witch")
+      : null;
+    if (!witchCardEl) return;
+
+    const styles = getComputedStyle(witchCardEl);
+    const neonPrimary = styles.getPropertyValue("--witch-neon").trim() || "#e7f70e";
+    const neonAccent = styles.getPropertyValue("--witch-neon-accent").trim() || "#c7dc7c";
+
+    const cardCols =
+      card && Array.isArray(card.pattern) && card.pattern[0] ? card.pattern[0].length : 30;
+    const offsetCols = 2;
+    witchCardEl.style.setProperty("--title-cols", String(cardCols));
+    witchCardEl.style.setProperty("--offset-cols", String(offsetCols));
+
+    const cardCanvas = witchCardEl.querySelector(".witch-card-canvas");
+    if (cardCanvas && card && Array.isArray(card.pattern)) {
+      drawPixelPatternToCanvas(cardCanvas, card.pattern, GRID_SIZE, neonPrimary, neonAccent);
+    }
+  }
+
+  function pickRandomWitchCard() {
+    if (!witchCardsPool.length) {
+      syncWitchPreviewLayout(null);
+      return null;
+    }
+    let idx = Math.floor(Math.random() * witchCardsPool.length);
+    if (witchCardsPool.length > 1 && idx === lastWitchIndex) {
+      idx = (idx + 1) % witchCardsPool.length;
+    }
+    lastWitchIndex = idx;
+    currentWitchCard = witchCardsPool[idx];
+    syncWitchPreviewLayout(currentWitchCard);
+    return currentWitchCard;
+  }
+
+  async function fetchFirstAvailableJson(paths) {
+    for (const p of paths) {
+      try {
+        const res = await fetch(p);
+        if (res.ok) {
+          return await res.json();
+        }
+      } catch {
+        // Thử đường dẫn tiếp theo
+      }
+    }
+    return null;
+  }
+
+  // --- HỖ TRỢ TÍNH TOÁN VỊ TRÍ RẢI RÁC KHÔNG CHỒNG LẤP ---
+  function getOverlapArea(a, b, pad = 12) {
+    const ax1 = a.left - pad;
+    const ay1 = a.top - pad;
+    const ax2 = a.left + a.width + pad;
+    const ay2 = a.top + a.height + pad;
+
+    const bx1 = b.left;
+    const by1 = b.top;
+    const bx2 = b.left + b.width;
+    const by2 = b.top + b.height;
+
+    const dx = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
+    const dy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
+    return dx * dy;
+  }
+
+  function getForbiddenRects() {
+    const rects = [];
+    if (noteEl) {
+      const r = noteEl.getBoundingClientRect();
+      rects.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+    }
+    const consoleBox = document.getElementById("guideConsole");
+    if (consoleBox && consoleBox.style.display !== "none") {
+      const c = consoleBox.getBoundingClientRect();
+      rects.push({ left: c.left, top: c.top, width: c.width, height: c.height });
+    }
+    return rects;
+  }
+
+  function findNonOverlappingSpot(cardW, cardH, blockedRects, bottomReserve = 96) {
+    const { width, height } = getViewportSize();
+    const maxLeft = Math.max(GRID_SIZE, Math.floor((width - cardW - GRID_SIZE) / GRID_SIZE) * GRID_SIZE);
+    const maxTop = Math.max(GRID_SIZE, Math.floor((height - cardH - bottomReserve) / GRID_SIZE) * GRID_SIZE);
+
+    let bestSpot = { left: GRID_SIZE, top: GRID_SIZE };
+    let minOverlap = Infinity;
+
+    for (let i = 0; i < 160; i++) {
+      const candLeft = snapToGrid(GRID_SIZE + Math.random() * Math.max(0, maxLeft - GRID_SIZE));
+      const candTop = snapToGrid(GRID_SIZE + Math.random() * Math.max(0, maxTop - GRID_SIZE));
+      const candidate = { left: candLeft, top: candTop, width: cardW, height: cardH };
+
+      let totalOverlap = 0;
+      for (const rect of blockedRects) {
+        totalOverlap += getOverlapArea(candidate, rect, 12);
+        if (totalOverlap >= minOverlap) break;
+      }
+
+      if (totalOverlap === 0) {
+        return candidate;
+      }
+
+      if (totalOverlap < minOverlap) {
+        minOverlap = totalOverlap;
+        bestSpot = candidate;
+      }
+    }
+
+    return bestSpot;
+  }
+
+  // --- 4 CON MỌNG CHEESE: RẢI RÁC <-> XẾP HÀNG BOTTOM CENTER ---
+  let isMongCheeseHovered = false;
+
+  function getMongCheeseCards() {
+    if (!previewStackEl) return [];
+    return Array.from(previewStackEl.querySelectorAll(".preview-card--mong-cheese"));
+  }
+
+  function layoutMongCheeseScattered(placedRects = []) {
+    const cards = getMongCheeseCards();
+    if (!cards.length) return;
+
+    const blockedRects = [...getForbiddenRects(), ...placedRects];
+
+    cards.forEach((card) => {
+      card.classList.remove("is-lined-up");
+      const cardW = card.offsetWidth || 128;
+      const cardH = card.offsetHeight || 128;
+
+      const spot = findNonOverlappingSpot(cardW, cardH, blockedRects, 110);
+      card.style.left = `${spot.left}px`;
+      card.style.top = `${spot.top}px`;
+
+      const placed = { left: spot.left, top: spot.top, width: cardW, height: cardH };
+      placedRects.push(placed);
+      blockedRects.push(placed);
+    });
+  }
+
+  function layoutMongCheeseBottomCenter() {
+    const cards = getMongCheeseCards();
+    if (!cards.length) return;
+    const { width, height } = getViewportSize();
+    const gap = GRID_SIZE * 2; // 16px
+
+    const totalWidth = cards.reduce((sum, c, idx) => {
+      const w = c.offsetWidth || 128;
+      return sum + w + (idx > 0 ? gap : 0);
+    }, 0);
+
+    const maxCardH = Math.max(...cards.map((c) => c.offsetHeight || 128));
+    const startLeft = snapToGrid(Math.max(GRID_SIZE, (width - totalWidth) / 2));
+    const targetTop = snapToGrid(Math.max(GRID_SIZE, height - maxCardH - GRID_SIZE * 11));
+
+    let cursorX = startLeft;
+    cards.forEach((card) => {
+      const w = card.offsetWidth || 128;
+      card.classList.add("is-lined-up");
+      card.style.left = `${snapToGrid(cursorX)}px`;
+      card.style.top = `${targetTop}px`;
+      cursorX += w + gap;
+    });
+  }
+
+  function setMongCheeseLineup(active) {
+    isMongCheeseHovered = Boolean(active);
+    clearTimeout(enlargeTimer);
+
+    const triggerEl = document.querySelector(`.title-trigger[data-preview-id="mong_cheese"]`);
+    if (triggerEl) {
+      triggerEl.classList.toggle("is-active", isMongCheeseHovered);
+    }
+
+    if (isMongCheeseHovered) {
+      layoutMongCheeseBottomCenter();
+    } else {
+      const otherCardsRects = previewStackEl
+        ? Array.from(previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese)")).map((c) => {
+          const r = c.getBoundingClientRect();
+          return { left: r.left, top: r.top, width: r.width, height: r.height };
+        })
+        : [];
+      layoutMongCheeseScattered(otherCardsRects);
+    }
+  }
+
+  // Đặt các tờ note dự án ngẫu nhiên trên màn hình, bám lưới 8px và không đè lên nhau
+  function placeProjectNotesRandomly() {
+    if (!previewStackEl) return;
+    const cards = Array.from(previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese)"));
+    const placedRects = [];
+    const blockedRects = [...getForbiddenRects()];
+
+    const sortedCards = [...cards].sort((a, b) => {
+      const areaA = (a.offsetWidth || 240) * (a.offsetHeight || 92);
+      const areaB = (b.offsetWidth || 240) * (b.offsetHeight || 92);
+      return areaB - areaA;
+    });
+
+    sortedCards.forEach((card) => {
+      const cardW = card.offsetWidth || 240;
+      const cardH = card.offsetHeight || 92;
+
+      const spot = findNonOverlappingSpot(cardW, cardH, blockedRects, 96);
+      card.style.left = `${spot.left}px`;
+      card.style.top = `${spot.top}px`;
+
+      const placed = { left: spot.left, top: spot.top, width: cardW, height: cardH };
+      placedRects.push(placed);
+      blockedRects.push(placed);
+    });
+
+    layoutMongCheeseScattered(placedRects);
+  }
+
+  function keepProjectNotesInViewport() {
+    if (!previewStackEl) return;
+    const { width, height } = getViewportSize();
+    previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese)").forEach((card) => {
+      const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
+      const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+      const curLeft = parseInt(card.style.left, 10) || 0;
+      const curTop = parseInt(card.style.top, 10) || 0;
+      card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
+      card.style.top = `${Math.max(0, Math.min(snapToGrid(curTop), maxTop))}px`;
+    });
+
+    if (isMongCheeseHovered) {
+      layoutMongCheeseBottomCenter();
+    } else {
+      previewStackEl.querySelectorAll(".preview-card--mong-cheese").forEach((card) => {
+        const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
+        const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+        const curLeft = parseInt(card.style.left, 10) || 0;
+        const curTop = parseInt(card.style.top, 10) || 0;
+        card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
+        card.style.top = `${Math.max(0, Math.min(snapToGrid(curTop), maxTop))}px`;
+      });
+    }
+  }
+
+  let enlargeTimer = null;
+
+  function setEnlargeProjectNote(id, enlarge) {
+    if (id === "mong_cheese") {
+      setMongCheeseLineup(enlarge);
+      return;
+    }
+
+    if (!previewStackEl) return;
+    clearTimeout(enlargeTimer);
+
+    const targetCard = previewStackEl.querySelector(`.preview-card[data-preview-id="${id}"]`);
+    const triggerEl = document.querySelector(`.title-trigger[data-preview-id="${id}"]`);
+    if (!targetCard) return;
+
+    previewStackEl.querySelectorAll(".preview-card").forEach((c) => c.classList.remove("is-enlarged"));
+    document.querySelectorAll(".title-trigger").forEach((t) => t.classList.remove("is-active"));
+
+    if (enlarge) {
+      if (id === "the_witch") {
+        pickRandomWitchCard();
+      }
+      targetCard.classList.add("is-enlarged");
+      if (triggerEl) triggerEl.classList.add("is-active");
+    }
+  }
 
   // gridsnap both items
   function makeDraggable(targetEl, handleEl, options = {}) {
@@ -117,6 +368,7 @@
     function onStart(clientX, clientY) {
       isDragging = true;
       hasMoved = false;
+      targetEl.classList.add("is-dragging");
       const rect = targetEl.getBoundingClientRect();
       initialLeft = snapToGrid(rect.left);
       initialTop = snapToGrid(rect.top);
@@ -156,6 +408,7 @@
     function onEnd() {
       if (!isDragging) return;
       isDragging = false;
+      targetEl.classList.remove("is-dragging");
       if (onDragEnd) onDragEnd(hasMoved);
     }
 
@@ -181,22 +434,364 @@
     return () => hasMoved;
   }
 
-  // --- QUẢN LÝ TỜ NOTE (DRAG + GRID SNAP) ---
-  const noteEl = document.querySelector(".note");
-  let webTitleBounds = null;
-  let hasUserDraggedNote = false;
+  function renderPreviewCard(item, idx, noteConfig = {}) {
+    const itemId = item.id || `item_${idx}`;
 
-  function updateNoteBounds() {
-    if (!noteEl) return;
-    const { scrollX, scrollY } = getClampedScroll();
-    const rect = noteEl.getBoundingClientRect();
-    webTitleBounds = {
-      minCol: Math.floor((rect.left + scrollX) / GRID_SIZE),
-      maxCol: Math.ceil((rect.right + scrollX) / GRID_SIZE) - 1,
-      minRow: Math.floor((rect.top + scrollY) / GRID_SIZE),
-      maxRow: Math.ceil((rect.bottom + scrollY) / GRID_SIZE) - 1
-    };
+    // Chỉ ẩn preview card của NOTES FROM UNDERGROUND (ascii_experiment)
+    if (itemId === "ascii_experiment") {
+      return "";
+    }
+
+    if (itemId === "the_witch") {
+      return `
+        <aside class="preview-card preview-card--witch" data-preview-id="the_witch" aria-label="${item.title || "THE WITCH"}">
+          <canvas class="witch-card-canvas"></canvas>
+        </aside>
+      `;
+    }
+
+    if (itemId === "mong_cheese" || noteConfig.layout === "mong_cheese") {
+      const sprites = Array.isArray(noteConfig.sprites) && noteConfig.sprites.length
+        ? noteConfig.sprites.slice(0, 4)
+        : [
+          { label: "01", img: noteConfig.images?.[0] || "" },
+          { label: "02", img: noteConfig.images?.[1] || "" },
+          { label: "03", img: noteConfig.images?.[2] || "" },
+          { label: "04", img: noteConfig.images?.[3] || "" }
+        ];
+
+      while (sprites.length < 4) {
+        sprites.push({ label: `0${sprites.length + 1}`, img: "" });
+      }
+
+      return sprites
+        .map((sp, sIdx) => {
+          const label = typeof sp === "string" ? sp : (sp.label || `0${sIdx + 1}`);
+          const imgSrc = typeof sp === "object" && sp.img ? sp.img : "";
+          const visualHtml = imgSrc
+            ? `<img class="mong-cheese-img" src="${imgSrc}" alt="${item.title || "MỌNG CHEESE"} ${label}" draggable="false" onerror="this.style.display='none'">`
+            : `<span class="mong-cheese-badge">${label}</span>`;
+
+          return `
+            <aside class="preview-card preview-card--mong-cheese"
+              data-preview-id="mong_cheese"
+              data-cheese-index="${sIdx}"
+              aria-label="${item.title || "MỌNG CHEESE"} ${label}">
+              ${visualHtml}
+            </aside>
+          `;
+        })
+        .join("");
+    }
+
+    if (noteConfig.layout === "fridge") {
+      const h = noteConfig.headline || {};
+      const imgs = noteConfig.fridgeImages || {};
+      const comps = noteConfig.compartments || [];
+      const sec = noteConfig.featuredSection || {};
+
+      const boxesHtml = comps
+        .map(
+          (name, i) => `
+          <div class="fridge-box" data-name="${name}" style="--box-bg: ${noteConfig.boxBg || "#f5f5dc"}"></div>
+          ${i < comps.length - 1 ? `<div class="fridge-arrow" style="background-image: url('${noteConfig.arrowIcon || ""}')"></div>` : ""}
+        `
+        )
+        .join("");
+
+      return `
+        <aside class="preview-card preview-card--fridge" data-preview-id="${itemId}" aria-label="${item.title || ""}"
+          style="--note-bg: ${noteConfig.backgroundImage || "#fef782"};">
+          <div class="fridge-match-text">
+            ${h.prefix || ""}<span class="fridge-highlight"
+              data-default="${h.defaultWord || ""}"
+              data-hover="${h.hoverWord || ""}"
+              style="--highlight-bg: ${h.highlightBg || "#e7f70e"}"></span>
+          </div>
+
+          <div class="fridge-compartments">
+            <div class="fridge-visual"
+              style="--img-closed: url('${imgs.closed || ""}'); --img-open: url('${imgs.open || ""}')">
+            </div>
+            <div class="fridge-boxes">${boxesHtml}</div>
+          </div>
+
+          <div class="fridge-section">
+            <div class="fridge-section-title">${sec.title || ""}</div>
+            <div class="fridge-section-desc">
+              ${sec.description || ""}<span style="background-color: ${sec.highlightBg || "#e7f70e"}">${sec.highlightText || ""}</span>
+            </div>
+          </div>
+        </aside>
+      `;
+    }
+
+    if (noteConfig.layout === "embed") {
+      const embedSrc = noteConfig.embedSrc || "";
+      const embedW = noteConfig.embedWidth || 404;
+      const embedH = noteConfig.embedHeight || 316;
+      const cardBg = noteConfig.backgroundImage || "#fffbe0";
+      const iframeHtml = embedSrc
+        ? `
+          <div class="preview-embed-box" style="width: ${embedW}px; height: ${embedH}px;">
+            <iframe
+              src="${embedSrc}"
+              allowfullscreen
+              loading="lazy"
+              frameborder="0"
+              allow="clipboard-write"
+              referrerpolicy="strict-origin-when-cross-origin">
+            </iframe>
+          </div>
+        `
+        : "";
+
+      return `
+        <aside class="preview-card preview-card--embed" data-preview-id="${itemId}" aria-label="${item.title || ""}"
+          style="background-color: ${cardBg};">
+          ${iframeHtml}
+        </aside>
+      `;
+    }
+
+    if (noteConfig.layout === "scroll_gallery") {
+      const imgs = Array.isArray(noteConfig.images) ? noteConfig.images : [];
+      const scrollMaxH = noteConfig.scrollHeight || 340;
+      const cardBg = noteConfig.backgroundImage || "#fffbe0";
+      const galleryHtml = imgs
+        .map(
+          (src, i) =>
+            `<img class="preview-scroll-img" src="${src}" alt="${item.title || ""} - ${i + 1}" loading="lazy" draggable="false">`
+        )
+        .join("");
+
+      return `
+        <aside class="preview-card preview-card--scroll" data-preview-id="${itemId}" aria-label="${item.title || ""}"
+          style="background-color: ${cardBg};">
+          <div class="preview-scroll-body" style="max-height: ${scrollMaxH}px;">
+            ${galleryHtml}
+          </div>
+        </aside>
+      `;
+    }
+
+    return `
+      <aside class="preview-card" data-preview-id="${itemId}" aria-label="${item.title || ""}">
+      </aside>
+    `;
   }
+
+  function bindScrollGalleryWheelIsolation(containerEl) {
+    containerEl.querySelectorAll(".preview-scroll-body").forEach((scrollBox) => {
+      scrollBox.addEventListener(
+        "wheel",
+        (e) => {
+          const canScrollDown = scrollBox.scrollTop + scrollBox.clientHeight < scrollBox.scrollHeight - 1;
+          const canScrollUp = scrollBox.scrollTop > 0;
+          if ((e.deltaY > 0 && canScrollDown) || (e.deltaY < 0 && canScrollUp)) {
+            e.stopPropagation();
+          }
+        },
+        { passive: true }
+      );
+    });
+  }
+
+  async function loadArchiveNote() {
+    const topBarEl = document.getElementById("noteTopBar");
+    const theadRow = document.getElementById("archiveTableHead");
+    const tbodyEl = document.getElementById("archiveTableBody");
+
+    if (!theadRow || !tbodyEl) return;
+
+    try {
+      const [archiveRes, notesRes] = await Promise.all([
+        fetch("./archive.json"),
+        fetch("./notes.json").catch(() => null)
+      ]);
+
+      if (!archiveRes.ok) return;
+      const archive = await archiveRes.json();
+      const notesConfig = notesRes && notesRes.ok ? await notesRes.json() : {};
+
+      if (topBarEl && archive.header) topBarEl.textContent = archive.header;
+
+      const columns = (archive.columns || []).filter((col) => col.key !== "link");
+      theadRow.innerHTML = columns
+        .map((col) => `<th class="col-${col.key}">${col.label}</th>`)
+        .join("");
+
+      const items = archive.items || [];
+      tbodyEl.innerHTML = items
+        .map((item, idx) => {
+          const isPosted = Boolean(item.posted);
+          const itemId = item.id || `item_${idx}`;
+          const titleEl = item.url
+            ? `<a href="${item.url}" target="_blank" rel="noopener noreferrer" class="title-trigger" data-preview-id="${itemId}">${item.title || ""}</a>`
+            : `<span class="title-trigger" data-preview-id="${itemId}">${item.title || ""}</span>`;
+
+          return `
+            <tr data-posted="${isPosted}">
+              <td class="col-posted">
+                <span class="status-dot" aria-label="${isPosted ? "Posted" : "Not posted"}"></span>
+              </td>
+              <td class="col-title">
+                ${titleEl}
+              </td>
+              <td class="col-description">${item.description || ""}</td>
+              <td class="col-year">${item.year || ""}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      if (previewStackEl) {
+        previewStackEl.innerHTML = items
+          .map((item, idx) => renderPreviewCard(item, idx, notesConfig[item.id]))
+          .join("");
+
+        previewStackEl.querySelectorAll(".preview-card").forEach((card) => {
+          const previewId = card.getAttribute("data-preview-id");
+
+          // Khi hover trực tiếp vào card THE WITCH cũng đổi lá bài random
+          if (previewId === "the_witch") {
+            let witchHoveredRecently = false;
+            card.addEventListener("mouseenter", () => {
+              if (!witchHoveredRecently) {
+                pickRandomWitchCard();
+                witchHoveredRecently = true;
+                setTimeout(() => {
+                  witchHoveredRecently = false;
+                }, 150);
+              }
+            });
+          }
+
+          let cardWasDragged = false;
+          makeDraggable(card, card, {
+            ignoreSelector: "a, button, .preview-scroll-body, .preview-embed-box",
+            onDragEnd: (moved) => {
+              cardWasDragged = moved;
+            }
+          });
+          card.addEventListener("click", (e) => {
+            if (cardWasDragged) {
+              e.preventDefault();
+              e.stopPropagation();
+              cardWasDragged = false;
+            }
+          }, true);
+        });
+
+        bindScrollGalleryWheelIsolation(previewStackEl);
+        placeProjectNotesRandomly();
+      }
+
+      tbodyEl.querySelectorAll(".title-trigger").forEach((trigger) => {
+        const id = trigger.getAttribute("data-preview-id");
+
+        trigger.addEventListener("mouseenter", () => {
+          setEnlargeProjectNote(id, true);
+        });
+
+        trigger.addEventListener("mouseleave", () => {
+          enlargeTimer = setTimeout(() => {
+            setEnlargeProjectNote(id, false);
+          }, 80);
+        });
+      });
+    } catch (err) {
+      console.warn("Không thể tải archive.json / notes.json:", err);
+    }
+  }
+
+  await loadArchiveNote();
+
+  (async function loadWitchAssets() {
+    const cardsJson = await fetchFirstAvailableJson([
+      "./witch_cards.json",
+      "./data/witch_cards.json",
+      "./witch/witch_cards.json"
+    ]);
+
+    if (cardsJson && Array.isArray(cardsJson.cards) && cardsJson.cards.length > 0) {
+      witchCardsPool = cardsJson.cards;
+    }
+
+    pickRandomWitchCard();
+    if (previewStackEl) {
+      placeProjectNotesRandomly();
+      window.addEventListener("load", () => {
+        placeProjectNotesRandomly();
+      }, { once: true });
+    }
+  })();
+
+  const flowersList = flowerLibrary.flowers || [];
+  const paletteList = flowerLibrary.palette || FALLBACK_DATA.palette;
+
+  document.documentElement.style.overscrollBehavior = "none";
+  document.body.style.overscrollBehavior = "none";
+
+  function getViewportBounds() {
+    const { width, height } = getViewportSize();
+    const docWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, width);
+    const docHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, height);
+    return { width, height, docWidth, docHeight };
+  }
+
+  function getClampedScroll() {
+    const { width, height, docWidth, docHeight } = getViewportBounds();
+
+    const maxScrollX = Math.max(0, docWidth - width);
+    const maxScrollY = Math.max(0, docHeight - height);
+
+    const rawScrollX = Math.max(0, Math.min(window.scrollX, maxScrollX));
+    const rawScrollY = Math.max(0, Math.min(window.scrollY, maxScrollY));
+
+    const scrollX = Math.min(snapToGrid(rawScrollX), maxScrollX);
+    const scrollY = Math.min(snapToGrid(rawScrollY), maxScrollY);
+
+    return { scrollX, scrollY };
+  }
+
+  // gridsnap
+  let scrollSnapTimer = null;
+  let isSnappingScroll = false;
+
+  function snapWindowScrollToGrid() {
+    const { width, height, docWidth, docHeight } = getViewportBounds();
+
+    const maxScrollX = Math.max(0, docWidth - width);
+    const maxScrollY = Math.max(0, docHeight - height);
+
+    const currentX = window.scrollX;
+    const currentY = window.scrollY;
+
+    const snappedX = Math.max(0, Math.min(snapToGrid(currentX), maxScrollX));
+    const snappedY = Math.max(0, Math.min(snapToGrid(currentY), maxScrollY));
+
+    if (Math.abs(currentX - snappedX) >= 1 || Math.abs(currentY - snappedY) >= 1) {
+      isSnappingScroll = true;
+      window.scrollTo({
+        left: snappedX,
+        top: snappedY,
+        behavior: "smooth"
+      });
+      setTimeout(() => {
+        isSnappingScroll = false;
+      }, 150);
+    }
+  }
+
+  window.addEventListener("scroll", () => {
+    if (isSnappingScroll) return;
+    clearTimeout(scrollSnapTimer);
+    scrollSnapTimer = setTimeout(snapWindowScrollToGrid, 90);
+  }, { passive: true });
+
+  // --- QUẢN LÝ TỜ NOTE VÀNG (DRAG + GRID SNAP) ---
+  let hasUserDraggedNote = false;
 
   function keepNoteInViewport() {
     if (!noteEl || !hasUserDraggedNote) return;
@@ -216,18 +811,15 @@
       ignoreSelector: "a, button",
       onDragMove: () => {
         hasUserDraggedNote = true;
-        updateNoteBounds();
       },
       onDragEnd: (moved) => {
         noteWasDragged = moved;
         if (moved) {
           hasUserDraggedNote = true;
-          updateNoteBounds();
         }
       }
     });
 
-    // avoid click into the link when dragging the note
     noteEl.addEventListener("click", (e) => {
       if (noteWasDragged) {
         e.preventDefault();
@@ -235,21 +827,6 @@
         noteWasDragged = false;
       }
     }, true);
-
-    if ("ResizeObserver" in window) {
-      const resizeObserver = new ResizeObserver(() => updateNoteBounds());
-      resizeObserver.observe(noteEl);
-    }
-  }
-
-  function isCellInNoteZone(col, row) {
-    if (!webTitleBounds) return false;
-    return (
-      col >= webTitleBounds.minCol &&
-      col <= webTitleBounds.maxCol &&
-      row >= webTitleBounds.minRow &&
-      row <= webTitleBounds.maxRow
-    );
   }
 
   // gridsnap console and note managing system
@@ -405,7 +982,7 @@
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     keepNoteInViewport();
-    updateNoteBounds();
+    keepProjectNotesInViewport();
     centerConsoleBottom();
   }
 
@@ -425,7 +1002,6 @@
     };
   }
 
-  // Tính toán khung bao thật của cây + khung mở rộng 1 grid xung quanh
   function getFlowerBounds(baseCol, baseRow, flower) {
     const pattern = flower.pattern || [];
     const totalRows = pattern.length;
@@ -462,7 +1038,6 @@
     const maxRow = baseRow - (totalRows - 1 - maxPatternRow);
 
     return {
-      //pixel plant
       minCol,
       maxCol,
       minRow,
@@ -474,7 +1049,6 @@
     };
   }
 
-  // check if click on plant
   function checkFlowerOverlap(bounds) {
     for (const existing of plantedFlowers) {
       const ex = existing.bounds;
@@ -486,17 +1060,6 @@
 
       if (isOverlapping) return true;
     }
-
-    if (webTitleBounds) {
-      const overlapsNote =
-        bounds.minCol <= webTitleBounds.maxCol &&
-        bounds.maxCol >= webTitleBounds.minCol &&
-        bounds.minRow <= webTitleBounds.maxRow &&
-        bounds.maxRow >= webTitleBounds.minRow;
-
-      if (overlapsNote) return true;
-    }
-
     return false;
   }
 
@@ -505,7 +1068,8 @@
       targetEl &&
       (targetEl.closest(".console-box") ||
         targetEl.closest(".console-app-btn") ||
-        targetEl.closest(".note"))
+        targetEl.closest(".note") ||
+        targetEl.closest(".preview-card"))
     );
   }
 
@@ -515,7 +1079,7 @@
     const { col, row } = getGridCoords(clientX, clientY);
     hoverGridPos = { col, row };
 
-    if (isHoveringUI || isCellInNoteZone(col, row)) return;
+    if (isHoveringUI) return;
 
     const key = `${col},${row}`;
     if (key !== lastHoverKey) {
@@ -549,12 +1113,9 @@
     if (isUIElement(targetEl)) return;
 
     const { col, row } = getGridCoords(clientX, clientY);
-    if (isCellInNoteZone(col, row)) return;
-
     const selectedFlower = flowersList[nextFlowerIndex];
     const bounds = getFlowerBounds(col, row, selectedFlower);
 
-    // do not alow to plant over
     if (checkFlowerOverlap(bounds)) {
       return;
     }
@@ -601,7 +1162,6 @@
     const { scrollX, scrollY } = getClampedScroll();
     document.body.style.backgroundPosition = `${-scrollX}px ${-scrollY}px`;
 
-    // Vẽ vệt hover trên lưới
     for (const [key, cell] of hoverCells.entries()) {
       const screenX = cell.col * GRID_SIZE - scrollX;
       const screenY = cell.row * GRID_SIZE - scrollY;
@@ -625,7 +1185,6 @@
       }
     }
 
-    // render plants
     for (const flower of plantedFlowers) {
       const pattern = flower.pattern;
       const totalRows = pattern.length;
@@ -648,11 +1207,6 @@
           if (pixelType === ".") continue;
 
           const targetGridCol = flower.baseCol + (c - centerOffset);
-
-          if (isCellInNoteZone(targetGridCol, targetGridRow)) {
-            continue;
-          }
-
           const screenX = targetGridCol * GRID_SIZE - scrollX;
           const screenY = targetGridRow * GRID_SIZE - scrollY;
 
@@ -671,11 +1225,9 @@
       }
     }
 
-    // border
     if (
       hoverGridPos &&
       !isHoveringUI &&
-      !isCellInNoteZone(hoverGridPos.col, hoverGridPos.row) &&
       flowersList.length > 0 &&
       nextFlowerIndex >= 0
     ) {
@@ -696,7 +1248,6 @@
         const minR = previewBounds.offsetMinRow;
         const maxR = previewBounds.offsetMaxRow;
 
-        // corner
         const cornerCoords = [
           { c: minC, r: minR }, { c: minC + 1, r: minR }, { c: minC, r: minR + 1 },
           { c: maxC, r: minR }, { c: maxC - 1, r: minR }, { c: maxC, r: minR + 1 },
@@ -718,7 +1269,6 @@
           }
         }
 
-        // anchor point
         const anchorX = hoverGridPos.col * GRID_SIZE - scrollX;
         const anchorY = hoverGridPos.row * GRID_SIZE - scrollY;
         ctx.fillRect(anchorX + 1, anchorY + 1, GRID_SIZE - 1, GRID_SIZE - 1);

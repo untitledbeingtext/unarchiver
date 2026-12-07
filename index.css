@@ -1,9 +1,9 @@
 body {
   font-family: "Crimson Text", serif;
   background-image:
-    linear-gradient(to right, rgba(0, 153, 255, 0.2) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 153, 255, 0.2) 1px, transparent 1px);
-  background-size: 10px 10px;
+    linear-gradient(to right, rgba(77, 48, 7, 0.1) 0.5px, transparent 1px),
+    linear-gradient(to bottom, rgba(77, 48, 7, 0.1) 0.5px, transparent 1px);
+  background-size: 8px 8px;
   background-position: 0 0;
   background-color: rgb(255, 255, 242);
   margin: 0;
@@ -19,27 +19,29 @@ body {
   align-items: center;
   position: relative;
   box-sizing: border-box;
-  padding: 24px 20px 80px;
+  padding: 36px 20px 96px;
 }
 
 #home {
   width: 100%;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start;
+  position: relative;
 }
 
 .note {
   color: #4e4035;
-  width: 100%;
-  max-width: 340px;
-  height: auto;
-  padding: 24px 22px;
+  width: 40vw;
+  min-width: 490px;
+  max-width: 680px;
+  padding: 20px 22px 24px;
   font-size: 15px;
-  background-color: #fef782;
+  font-family: 'Courier New', Courier, monospace;
+  background-color: #f7f5f4fa;
   background-position: center;
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -58,53 +60,466 @@ body {
 
 .note:hover {
   filter: drop-shadow(0 7px 3px rgba(0, 0, 0, 0.3));
-  transform: scale(1.015);
 }
 
-.webtitle {
-  font-family: 'Courier New', Courier, monospace;
-  color: #4e4035;
+.note-top-bar {
   width: 100%;
-  height: 150px;
-  flex-shrink: 0;
+  padding: 8px 10px;
+  border: 0.75px solid #4e4035;
+  color: #4e4035;
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: left;
+  margin-bottom: 14px;
+  box-sizing: border-box;
+  word-break: break-word;
+}
+
+.archive-table-wrap {
+  width: 100%;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.archive-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #4e4035;
+}
+
+.archive-table th,
+.archive-table td {
+  border: 0.75px solid #4e4035;
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.archive-table th {
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  background-color: rgba(254, 247, 130, 0.9);
+}
+
+.col-posted {
+  width: 80px;
+  min-width: 80px;
+  max-width: 80px;
+  text-align: center !important;
+}
+
+.col-title {
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.title-trigger {
+  all: unset;
+  cursor: pointer;
+  display: inline-block;
+  height: auto;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: normal;
+  color: #4e4035;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.title-trigger:hover,
+.title-trigger.is-active {
+  color: #4e4035;
+  text-decoration: underline;
+  font-weight: bold;
+}
+
+.col-description,
+.col-desc {
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.col-year {
+  width: 70px;
+  min-width: 70px;
+  max-width: 70px;
+  text-align: center !important;
+  white-space: nowrap;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.25px solid #4e4035;
+  background-color: transparent;
+  box-sizing: border-box;
+}
+
+.archive-table tr[data-posted="true"] .status-dot {
+  background-color: #4e4035;
+}
+
+.archive-table tbody tr:hover {
+  background-color:rgba(254, 247, 130, 0.9);
+}
+
+/* Các tờ note preview dự án đặt trên màn hình */
+.preview-stack {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.preview-card {
+  position: fixed;
+  min-height: 92px;
+  padding: 12px 14px;
+  background-color: #fffbe0;
+  color: #4e4035;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 14px;
+  line-height: 1.35;
+  box-sizing: border-box;
+  border-radius: 0;
+  filter: drop-shadow(0 5px 2px rgba(0, 0, 0, 0.14));
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transform-origin: center center;
+  transform: scale(1);
+  transition: transform 0.25s ease, filter 0.25s ease, background-color 0.25s ease;
+}
+
+.preview-card:active,
+.preview-card.is-dragging {
+  cursor: grabbing;
+  transition: none !important;
+}
+
+.preview-card:hover {
+  filter: drop-shadow(0 7px 3px rgba(0, 0, 0, 0.22));
+}
+
+/* Khi hover tên dự án ở tờ note vàng -> tờ note tương ứng nổi bật */
+.preview-card.is-enlarged {
+  transform: scale(1.08);
+  z-index: 5;
+  background-color: #fef782;
+  filter: drop-shadow(0 8px 4px rgba(0, 0, 0, 0.24));
+}
+
+.preview-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 0.75px solid #4e4035;
+  font-weight: bold;
+}
+
+.preview-subtitle {
+  font-size: 13px;
+  margin-bottom: 8px;
+  opacity: 0.85;
+}
+
+/* --- Tờ note preview THE WITCH: nền nâu, grid mờ, pixel màu neon --- */
+.preview-card--witch {
+  --grid: 8px;
+  --title-cols: 42;
+  --offset-cols: 2;
+  --witch-bg: #4e4035;
+  --witch-grid-line: rgba(231, 247, 14, 0.14);
+  --witch-neon: #e7f70e;
+  --witch-neon-accent: #c7dc7c;
+
+  width: calc((var(--title-cols) + var(--offset-cols) * 2) * var(--grid));
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: calc(var(--grid) * 2);
+  background-color: var(--witch-bg);
+  background-image:
+    linear-gradient(to right, var(--witch-grid-line) 0.25px, transparent 1px),
+    linear-gradient(to bottom, var(--witch-grid-line) 0.25px, transparent 1px);
+  background-size: 8px 8px;
+  background-position: 0 0;
+  border: 0.75px solid var(--witch-neon);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--grid) * 1);
+  color: var(--witch-neon);
+}
+
+.preview-card--witch.is-enlarged {
+  transform: scale(1.03);
+  z-index: 6;
+  background-color: var(--witch-bg);
+  filter: drop-shadow(0 8px 14px rgba(231, 247, 14, 0.18));
+}
+
+.witch-title-canvas,
+.witch-card-canvas {
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* --- 4 con Mọng Cheese --- */
+.preview-card--mong-cheese {
+  width: 240px;
+  height: 240px;
+  min-height: 240px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent !important;
+  filter: none !important;
+  transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s ease;
+}
+
+.preview-card--mong-cheese:active,
+.preview-card--mong-cheese.is-dragging {
+  transition: none !important;
+  cursor: grabbing;
+  z-index: 8;
+  transform: scale(1.05);
+}
+
+.preview-card--mong-cheese:hover,
+.preview-card--mong-cheese.is-lined-up {
+  z-index: 6;
+  background-color: transparent !important;
+  filter: none !important;
+}
+
+.preview-card--mong-cheese.is-lined-up:not(.is-dragging):not(:active) {
+  transform: translateY(-4px) scale(1.05);
+}
+
+.mong-cheese-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 2px rgba(0, 0, 0, 0.14));
+}
+
+.mong-cheese-badge {
+  font-weight: bold;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #4e4035;
+}
+
+/* --- Layout thẻ note nhúng Behance (embed) --- */
+.preview-card--embed {
+  width: 432px;
+  max-width: 94vw;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+}
+
+.preview-embed-box {
+  width: 404px;
+  max-width: 100%;
+  height: 316px;
+  margin: 0 auto;
+  overflow: hidden;
+  position: relative;
+  border: 0.75px solid #4e4035;
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+.preview-embed-box iframe {
+  display: block;
+  width: 102%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  transform: scale(1.05);
+  transform-origin: center center;
+}
+
+/* --- Layout thẻ note tủ lạnh --- */
+.preview-card--fridge {
+  width: 320px;
+  height: auto;
+  min-height: 480px;
+  padding: 20px;
+  background-color: var(--note-bg, #fef782);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.preview-card--fridge.is-enlarged {
+  transform: none;
+}
+
+.fridge-match-text {
+  font-size: 200%;
+  font-weight: bold;
+  letter-spacing: 2.5px;
+  line-height: 1.25;
+  text-align: center;
+  color: #4e4035;
+}
+
+.fridge-highlight {
+  position: relative;
+  display: inline-block;
+}
+
+.fridge-highlight::before {
+  content: attr(data-default);
+  padding: 0 6px;
+  transition: opacity 1s ease-in-out;
+}
+
+.fridge-highlight::after {
+  content: attr(data-hover);
+  background-color: var(--highlight-bg, #e7f70e);
+  border-radius: 4px;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+}
+
+.fridge-compartments {
+  display: grid;
+  grid-template-columns: 160px 80px;
+  gap: 30px;
+  height: 100px;
+  align-items: center;
+  justify-items: center;
+}
+
+.fridge-visual {
+  position: relative;
+  width: 120%;
+  height: 300px;
+  margin: 0 auto;
+  transform: translateX(72px);
+  transition: transform 1s ease-in-out;
+}
+
+.fridge-visual::before,
+.fridge-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+  transition: opacity 1s ease-in-out;
+}
+
+.fridge-visual::before {
+  background-image: var(--img-closed);
+  opacity: 1;
+}
+
+.fridge-visual::after {
+  background-image: var(--img-open);
+  opacity: 0;
+}
+
+.fridge-boxes {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  text-align: center;
-  padding-bottom: 35px;
-  box-sizing: border-box;
+  width: 90px;
+  height: 80%;
 }
 
-.repo-path {
-  color: blue;
-  word-break: break-all;
-}
-
-.quote {
-  font-style: italic;
-  line-height: 1.35;
-  font-size: 15px;
-}
-
-.yellow_paper {
-  color: #4e4035;
-  font-size: 18px;
-  width: 95%;
-  height: auto;
-  padding-top: 25px;
-  font-family: 'Courier New', Courier, monospace;
-  position: relative;
-  z-index: 2;
+.fridge-box::after {
+  content: attr(data-name);
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  text-align: left;
-  border-top: 0.5px solid #4e4035;
-  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  line-height: 1.25;
+  padding: 5px 5px;
+  border: 0.75px solid #4e4035;
+  background-color: var(--box-bg, #f5f5dc);
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
 }
 
-a {
-  height: 40px;
+.fridge-arrow {
+  height: 30px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+}
+
+/* Chạy khi hover mục UNTITLED_BEING.TXT trên note vàng (.is-enlarged) HOẶC hover trực tiếp lên tờ preview tủ lạnh */
+.preview-card--fridge.is-enlarged .fridge-visual,
+.preview-card--fridge:hover .fridge-visual {
+  transform: translateX(0);
+}
+
+.preview-card--fridge.is-enlarged .fridge-visual::before,
+.preview-card--fridge:hover .fridge-visual::before {
+  opacity: 0;
+}
+
+.preview-card--fridge.is-enlarged .fridge-visual::after,
+.preview-card--fridge:hover .fridge-visual::after {
+  opacity: 1;
+}
+
+.preview-card--fridge.is-enlarged .fridge-highlight::before,
+.preview-card--fridge:hover .fridge-highlight::before {
+  opacity: 0;
+}
+
+.preview-card--fridge.is-enlarged .fridge-highlight::after,
+.preview-card--fridge:hover .fridge-highlight::after {
+  opacity: 1;
+}
+
+.preview-card--fridge.is-enlarged .fridge-box::after,
+.preview-card--fridge.is-enlarged .fridge-arrow,
+.preview-card--fridge:hover .fridge-box::after,
+.preview-card--fridge:hover .fridge-arrow {
+  opacity: 1;
+}
+
+.fridge-section-desc {
+  font-size: 14px;
+  line-height: 1.45;
+  letter-spacing: 0.4px;
+  padding: 6px 2px 0;
+  text-align: justify;
 }
 
 .connection1 {
@@ -129,7 +544,7 @@ a {
   position: fixed;
   bottom: 20px;
   right: auto;
-  left:auto;
+  left: auto;
   width: 420px;
   background-color: #e7f70e;
   font-family: 'Courier New', Courier, monospace;
@@ -209,7 +624,7 @@ a {
   position: fixed;
   bottom: 20px;
   right: auto;
-  left:auto;
+  left: auto;
   width: 35px;
   height: 35px;
   background-color: #4e4035;
@@ -228,11 +643,6 @@ a {
   filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.15));
   transition: transform 0.2s ease, filter 0.2s ease;
 }
-/*
-.console-app-btn:hover {
-  transform: scale(1.06);
-  filter: drop-shadow(0 6px 3px rgba(0, 0, 0, 0.3));
-}*/
 
 .console-app-btn:active {
   cursor: grabbing;
@@ -249,30 +659,99 @@ a {
   letter-spacing: -0.3px;
 }
 
+@media (max-width: 900px) {
+  .note {
+    width: 56vw;
+    min-width: 440px;
+  }
+}
+
 @media (max-width: 600px) {
   .note {
-    max-width: 285px;
-    padding: 18px 16px;
+    width: 95vw;
+    min-width: 0;
+    max-width: 95vw;
+    min-height: 380px;
+    padding: 14px;
+    font-size: 15px;
+  }
+
+  .archive-table {
+    font-size: 14px;
+  }
+
+  .col-posted {
+    width: 72px;
+    min-width: 72px;
+    max-width: 72px;
+  }
+
+  .col-year {
+    width: 64px;
+    min-width: 64px;
+    max-width: 64px;
+  }
+
+  .preview-card {
+    min-height: 82px;
+    padding: 10px 12px;
     font-size: 13px;
   }
 
-  .webtitle {
-    height: 108px;
-    padding-bottom: 12.5px;
+  .preview-card--witch {
+    padding: calc(var(--grid) * 2);
+    gap: calc(var(--grid) * 1);
   }
 
-  .quote {
-    font-size: 12.5px;
+  .witch-card-name {
+    font-size: 16px;
   }
 
-  .yellow_paper {
-    font-size: 15px;
-    padding-top: 12px;
+  .preview-card--mong-cheese {
+    width: 96px;
+    height: 96px;
+    min-height: 96px;
+    padding: 0;
   }
 
-  .connection1 {
-    min-height: 30px;
-    padding: 5px 8px;
+  .preview-card--embed {
+    width: 90vw;
+  }
+
+  .preview-card--fridge {
+    width: 315px;
+    height: auto;
+    min-height: 320px;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .fridge-match-text {
+    font-size: 22px;
+    letter-spacing: 2px;
+  }
+
+  .fridge-compartments {
+    grid-template-columns: 1fr 110px;
+    height: 205px;
+  }
+
+  .fridge-visual {
+    width: 120px;
+    transform: translateX(28px);
+  }
+
+  .fridge-box::after {
+    font-size: 9.5px;
+    padding: 4px 3px;
+  }
+
+  .fridge-section-title {
+    font-size: 10.5px;
+  }
+
+  .fridge-section-desc {
+    font-size: 12px;
   }
 
   .console-box {
