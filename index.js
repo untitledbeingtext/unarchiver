@@ -39,10 +39,35 @@
     return { width, height };
   }
 
+  function getObjectScale() {
+    const { width } = getViewportSize();
+    if (width >= 1280) return 1;
+    const ratio = (width - 480) / (1280 - 480);
+    return Math.max(0.42, Math.min(1, 0.5 + ratio * 0.5));
+  }
+
   const noteEl = document.querySelector(".note");
   const previewStackEl = document.getElementById("previewStack");
 
-  // WITCH 
+  function applyObjectScaleToCards() {
+    const scale = getObjectScale();
+    if (!previewStackEl) return;
+    previewStackEl.querySelectorAll(".preview-card").forEach((card) => {
+      card.style.setProperty("--obj-scale", scale.toFixed(3));
+    });
+  }
+
+  function getScaledCardSize(card, fallbackW = 240, fallbackH = 92) {
+    const scale = getObjectScale();
+    const rawW = card.offsetWidth || fallbackW;
+    const rawH = card.offsetHeight || fallbackH;
+    return {
+      width: Math.max(16, Math.ceil(rawW * scale)),
+      height: Math.max(16, Math.ceil(rawH * scale))
+    };
+  }
+
+  // --- PREVIEW THE WITCH: CHỈ HIỂN THỊ 1 LÁ BÀI (BỎ TITLE VERTICAL) ---
   let witchCardsPool = [];
   let currentWitchCard = null;
   let lastWitchIndex = -1;
@@ -123,13 +148,13 @@
           return await res.json();
         }
       } catch {
-        // NEXT
+        // Thử đường dẫn tiếp theo
       }
     }
     return null;
   }
 
-  // PLACING ---
+  // --- HỖ TRỢ TÍNH TOÁN VỊ TRÍ RẢI RÁC KHÔNG CHỒNG LẤP ---
   function getOverlapArea(a, b, pad = 16) {
     const ax1 = a.left - pad;
     const ay1 = a.top - pad;
@@ -179,14 +204,14 @@
       const candTop = snapToGrid(GRID_SIZE + Math.random() * Math.max(0, maxTop - GRID_SIZE));
       const candidate = { left: candLeft, top: candTop, width: cardW, height: cardH };
 
-      const hits = blockedRects.some((rect) => rectsOverlap(candidate, rect, 16));
+      const hits = blockedRects.some((rect) => rectsOverlap(candidate, rect, 14));
       if (!hits) return candidate;
     }
 
     for (let y = GRID_SIZE; y <= maxTop; y += GRID_SIZE * 2) {
       for (let x = GRID_SIZE; x <= maxLeft; x += GRID_SIZE * 2) {
         const candidate = { left: snapToGrid(x), top: snapToGrid(y), width: cardW, height: cardH };
-        const hits = blockedRects.some((rect) => rectsOverlap(candidate, rect, 12));
+        const hits = blockedRects.some((rect) => rectsOverlap(candidate, rect, 10));
         if (!hits) return candidate;
       }
     }
@@ -210,7 +235,7 @@
     return bestSpot;
   }
 
-  //CHEESE PLACING
+  // --- 4 CON MỌNG CHEESE: TẢN ĐỀU 4 VÙNG, KHÔNG ĐÈ DỰ ÁN/NOTE/CONSOLE, XẾP NGAY NGẮN KHI HOVER ĐÚNG TÊN ---
   let isMongCheeseArranged = false;
 
   function getMongCheeseCards() {
@@ -223,7 +248,7 @@
     if (!cards.length) return;
 
     const { width, height } = getViewportSize();
-    const bottomReserve = 110;
+    const bottomReserve = Math.max(76, Math.round(110 * getObjectScale()));
     const activeBlocked = [...allBlockedRects];
 
     const quadrants = [
@@ -235,9 +260,7 @@
 
     cards.forEach((card, idx) => {
       card.classList.remove("is-lined-up");
-      const rect = card.getBoundingClientRect();
-      const cardW = Math.ceil(rect.width) || 128;
-      const cardH = Math.ceil(rect.height) || 128;
+      const { width: cardW, height: cardH } = getScaledCardSize(card, 128, 128);
 
       const q = quadrants[idx % quadrants.length];
       const qMinLeft = Math.max(GRID_SIZE, Math.floor(q.minX / GRID_SIZE) * GRID_SIZE);
@@ -264,7 +287,7 @@
         const candTop = snapToGrid(qMinTop + Math.random() * Math.max(0, qMaxTop - qMinTop));
         const candidate = { left: candLeft, top: candTop, width: cardW, height: cardH };
 
-        if (!activeBlocked.some((r) => rectsOverlap(candidate, r, 14))) {
+        if (!activeBlocked.some((r) => rectsOverlap(candidate, r, 12))) {
           chosen = candidate;
           break;
         }
@@ -285,24 +308,23 @@
     const cards = getMongCheeseCards();
     if (!cards.length) return;
     const { width, height } = getViewportSize();
-    const gap = GRID_SIZE * 2;
+    const scale = getObjectScale();
+    const gap = Math.max(GRID_SIZE, snapToGrid(GRID_SIZE * 2 * scale));
 
-    const totalWidth = cards.reduce((sum, c, idx) => {
-      const w = c.offsetWidth || 128;
-      return sum + w + (idx > 0 ? gap : 0);
-    }, 0);
+    const sizes = cards.map((c) => getScaledCardSize(c, 128, 128));
+    const totalWidth = sizes.reduce((sum, s, idx) => sum + s.width + (idx > 0 ? gap : 0), 0);
+    const maxCardH = Math.max(...sizes.map((s) => s.height));
 
-    const maxCardH = Math.max(...cards.map((c) => c.offsetHeight || 128));
     const startLeft = snapToGrid(Math.max(GRID_SIZE, (width - totalWidth) / 2));
-    const targetTop = snapToGrid(Math.max(GRID_SIZE, height - maxCardH - GRID_SIZE * 11));
+    const bottomPad = Math.max(GRID_SIZE * 7, snapToGrid(GRID_SIZE * 11 * scale));
+    const targetTop = snapToGrid(Math.max(GRID_SIZE, height - maxCardH - bottomPad));
 
     let cursorX = startLeft;
-    cards.forEach((card) => {
-      const w = card.offsetWidth || 128;
+    cards.forEach((card, idx) => {
       card.classList.add("is-lined-up");
       card.style.left = `${snapToGrid(cursorX)}px`;
       card.style.top = `${targetTop}px`;
-      cursorX += w + gap;
+      cursorX += sizes[idx].width + gap;
     });
   }
 
@@ -318,7 +340,7 @@
     layoutMongCheeseBottomCenter();
   }
 
-  // PLAYGROUND PLACING 
+  // --- MỤC PLAYGROUNDS (STACKED TOYS): LUÔN Ở DƯỚI, KHÔNG ĐÈ LÊN NHAU & DỰ ÁN KHÁC ---
   let isStackedToysArranged = false;
 
   function getStackedToyCards() {
@@ -331,15 +353,14 @@
     if (!cards.length) return;
 
     const activeBlocked = [...blockedRects];
+    const bottomReserve = Math.max(72, Math.round(96 * getObjectScale()));
 
     cards.forEach((card) => {
       card.classList.remove("is-stacked");
       card.style.zIndex = "1";
-      const rect = card.getBoundingClientRect();
-      const cardW = Math.ceil(rect.width) || 300;
-      const cardH = Math.ceil(rect.height) || 220;
+      const { width: cardW, height: cardH } = getScaledCardSize(card, 300, 220);
 
-      const spot = findNonOverlappingSpot(cardW, cardH, activeBlocked, 96);
+      const spot = findNonOverlappingSpot(cardW, cardH, activeBlocked, bottomReserve);
       card.style.left = `${spot.left}px`;
       card.style.top = `${spot.top}px`;
 
@@ -351,16 +372,20 @@
     const cards = getStackedToyCards();
     if (!cards.length) return;
     const { width, height } = getViewportSize();
+    const scale = getObjectScale();
 
-    const firstW = cards[0].offsetWidth || 300;
-    const maxCardH = Math.max(...cards.map((c) => c.offsetHeight || 220));
+    const firstSize = getScaledCardSize(cards[0], 300, 220);
+    const maxCardH = Math.max(...cards.map((c) => getScaledCardSize(c, 300, 220).height));
     const stepOffset = GRID_SIZE;
 
-    const stackSpanW = firstW + (cards.length - 1) * stepOffset;
+    const stackSpanW = firstSize.width + (cards.length - 1) * stepOffset;
     const stackSpanH = maxCardH + (cards.length - 1) * stepOffset;
 
-    const baseLeft = snapToGrid(Math.max(GRID_SIZE, width - stackSpanW - GRID_SIZE * 4));
-    const baseTop = snapToGrid(Math.max(GRID_SIZE, height - stackSpanH - GRID_SIZE * 14));
+    const rightPad = Math.max(GRID_SIZE * 2, snapToGrid(GRID_SIZE * 4 * scale));
+    const bottomPad = Math.max(GRID_SIZE * 8, snapToGrid(GRID_SIZE * 14 * scale));
+
+    const baseLeft = snapToGrid(Math.max(GRID_SIZE, width - stackSpanW - rightPad));
+    const baseTop = snapToGrid(Math.max(GRID_SIZE, height - stackSpanH - bottomPad));
 
     cards.forEach((card, idx) => {
       card.classList.add("is-stacked");
@@ -384,20 +409,33 @@
 
   function placeProjectNotesRandomly() {
     if (!previewStackEl) return;
+    applyObjectScaleToCards();
+
     const forbiddenOnly = getForbiddenRects();
     const blockedRects = [...forbiddenOnly];
+    const bottomReserve = Math.max(72, Math.round(96 * getObjectScale()));
 
     if (isStackedToysArranged) {
       layoutStackedToysAsStack();
       getStackedToyCards().forEach((c) => {
-        const r = c.getBoundingClientRect();
-        blockedRects.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+        const { width: w, height: h } = getScaledCardSize(c, 300, 220);
+        blockedRects.push({
+          left: parseInt(c.style.left, 10) || 0,
+          top: parseInt(c.style.top, 10) || 0,
+          width: w,
+          height: h
+        });
       });
     } else {
       layoutStackedToysScattered(blockedRects);
       getStackedToyCards().forEach((c) => {
-        const r = c.getBoundingClientRect();
-        blockedRects.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+        const { width: w, height: h } = getScaledCardSize(c, 300, 220);
+        blockedRects.push({
+          left: parseInt(c.style.left, 10) || 0,
+          top: parseInt(c.style.top, 10) || 0,
+          width: w,
+          height: h
+        });
       });
     }
 
@@ -405,18 +443,16 @@
       previewStackEl.querySelectorAll(".preview-card:not(.preview-card--mong-cheese):not(.preview-card--stacked-toy)")
     );
     const sortedOthers = [...otherCards].sort((a, b) => {
-      const ra = a.getBoundingClientRect();
-      const rb = b.getBoundingClientRect();
-      return rb.width * rb.height - ra.width * ra.height;
+      const sa = getScaledCardSize(a);
+      const sb = getScaledCardSize(b);
+      return sb.width * sb.height - sa.width * sa.height;
     });
 
     sortedOthers.forEach((card) => {
       card.style.zIndex = "2";
-      const rect = card.getBoundingClientRect();
-      const cardW = Math.ceil(rect.width) || 240;
-      const cardH = Math.ceil(rect.height) || 92;
+      const { width: cardW, height: cardH } = getScaledCardSize(card, 240, 92);
 
-      const spot = findNonOverlappingSpot(cardW, cardH, blockedRects, 96);
+      const spot = findNonOverlappingSpot(cardW, cardH, blockedRects, bottomReserve);
       card.style.left = `${spot.left}px`;
       card.style.top = `${spot.top}px`;
 
@@ -432,12 +468,15 @@
 
   function keepProjectNotesInViewport() {
     if (!previewStackEl) return;
+    applyObjectScaleToCards();
     const { width, height } = getViewportSize();
+
     previewStackEl
       .querySelectorAll(".preview-card:not(.preview-card--mong-cheese):not(.preview-card--stacked-toy)")
       .forEach((card) => {
-        const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
-        const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+        const { width: cardW, height: cardH } = getScaledCardSize(card);
+        const maxLeft = Math.max(0, Math.floor((width - cardW) / GRID_SIZE) * GRID_SIZE);
+        const maxTop = Math.max(0, Math.floor((height - cardH) / GRID_SIZE) * GRID_SIZE);
         const curLeft = parseInt(card.style.left, 10) || 0;
         const curTop = parseInt(card.style.top, 10) || 0;
         card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
@@ -448,8 +487,9 @@
       layoutStackedToysAsStack();
     } else {
       previewStackEl.querySelectorAll(".preview-card--stacked-toy").forEach((card) => {
-        const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
-        const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+        const { width: cardW, height: cardH } = getScaledCardSize(card, 300, 220);
+        const maxLeft = Math.max(0, Math.floor((width - cardW) / GRID_SIZE) * GRID_SIZE);
+        const maxTop = Math.max(0, Math.floor((height - cardH) / GRID_SIZE) * GRID_SIZE);
         const curLeft = parseInt(card.style.left, 10) || 0;
         const curTop = parseInt(card.style.top, 10) || 0;
         card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
@@ -461,8 +501,9 @@
       layoutMongCheeseBottomCenter();
     } else {
       previewStackEl.querySelectorAll(".preview-card--mong-cheese").forEach((card) => {
-        const maxLeft = Math.max(0, Math.floor((width - card.offsetWidth) / GRID_SIZE) * GRID_SIZE);
-        const maxTop = Math.max(0, Math.floor((height - card.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+        const { width: cardW, height: cardH } = getScaledCardSize(card, 128, 128);
+        const maxLeft = Math.max(0, Math.floor((width - cardW) / GRID_SIZE) * GRID_SIZE);
+        const maxTop = Math.max(0, Math.floor((height - cardH) / GRID_SIZE) * GRID_SIZE);
         const curLeft = parseInt(card.style.left, 10) || 0;
         const curTop = parseInt(card.style.top, 10) || 0;
         card.style.left = `${Math.max(0, Math.min(snapToGrid(curLeft), maxLeft))}px`;
@@ -558,8 +599,12 @@
       const snappedLeft = snapToGrid(initialLeft + dx);
       const snappedTop = snapToGrid(initialTop + dy);
 
-      const maxLeft = Math.max(0, Math.floor((width - targetEl.offsetWidth) / GRID_SIZE) * GRID_SIZE);
-      const maxTop = Math.max(0, Math.floor((height - targetEl.offsetHeight) / GRID_SIZE) * GRID_SIZE);
+      const rect = targetEl.getBoundingClientRect();
+      const elW = Math.ceil(rect.width) || targetEl.offsetWidth;
+      const elH = Math.ceil(rect.height) || targetEl.offsetHeight;
+
+      const maxLeft = Math.max(0, Math.floor((width - elW) / GRID_SIZE) * GRID_SIZE);
+      const maxTop = Math.max(0, Math.floor((height - elH) / GRID_SIZE) * GRID_SIZE);
 
       targetEl.style.left = `${Math.max(0, Math.min(snappedLeft, maxLeft))}px`;
       targetEl.style.top = `${Math.max(0, Math.min(snappedTop, maxTop))}px`;
@@ -984,7 +1029,7 @@
     scrollSnapTimer = setTimeout(snapWindowScrollToGrid, 90);
   }, { passive: true });
 
-  // YELLOW NOTE---
+  // --- QUẢN LÝ TỜ NOTE VÀNG (DRAG + GRID SNAP) ---
   let hasUserDraggedNote = false;
 
   function keepNoteInViewport() {
@@ -1135,7 +1180,7 @@
     centerConsoleBottom();
   }
 
-  // PLANTING ---
+  // --- CANVAS & LOGIC TRỒNG CÂY ---
   const canvas = document.createElement("canvas");
   canvas.style.position = "fixed";
   canvas.style.top = "0";
@@ -1165,6 +1210,21 @@
   let hoverGridPos = null;
   let isHoveringUI = false;
 
+  let resizeLayoutTimer = null;
+  function scheduleRelayoutOnResize() {
+    clearTimeout(resizeLayoutTimer);
+    resizeLayoutTimer = setTimeout(() => {
+      applyObjectScaleToCards();
+      if (!isStackedToysArranged && !isMongCheeseArranged) {
+        placeProjectNotesRandomly();
+      } else {
+        if (isStackedToysArranged) layoutStackedToysAsStack();
+        if (isMongCheeseArranged) layoutMongCheeseBottomCenter();
+        keepProjectNotesInViewport();
+      }
+    }, 120);
+  }
+
   function resizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
     const { width, height } = getViewportSize();
@@ -1175,9 +1235,11 @@
     canvas.height = Math.round(height * dpr);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    applyObjectScaleToCards();
     keepNoteInViewport();
     keepProjectNotesInViewport();
     centerConsoleBottom();
+    scheduleRelayoutOnResize();
   }
 
   window.addEventListener("resize", resizeCanvas);

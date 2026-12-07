@@ -115,21 +115,22 @@ body {
 
 .col-title {
   font-weight: normal;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .title-trigger {
   all: unset;
   cursor: pointer;
-  display: inline-block;
-  height: auto;
+  display: inline;
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
   font-weight: normal;
   color: #4e4035;
   text-decoration: none;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .title-trigger:hover,
@@ -171,7 +172,7 @@ body {
   background-color: #e7f70e;
 }
 
-/* previews */
+/* Các tờ note preview dự án đặt trên màn hình */
 .preview-stack {
   position: fixed;
   inset: 0;
@@ -180,6 +181,7 @@ body {
 }
 
 .preview-card {
+  --obj-scale: 1;
   position: fixed;
   z-index: 2;
   min-height: 92px;
@@ -196,8 +198,8 @@ body {
   cursor: grab;
   user-select: none;
   touch-action: none;
-  transform-origin: center center;
-  transform: scale(1);
+  transform-origin: top left;
+  transform: scale(var(--obj-scale));
   transition: transform 0.25s ease, filter 0.25s ease, background-color 0.25s ease;
 }
 
@@ -211,9 +213,9 @@ body {
   filter: drop-shadow(0 7px 3px rgba(0, 0, 0, 0.22));
 }
 
-/* yellow */
+/* Khi hover tên dự án ở tờ note vàng -> tờ note tương ứng nổi bật */
 .preview-card.is-enlarged {
-  transform: scale(1.08);
+  transform: scale(calc(var(--obj-scale) * 1.08));
   z-index: 5;
   background-color: #fef782;
   filter: drop-shadow(0 8px 4px rgba(0, 0, 0, 0.24));
@@ -236,7 +238,7 @@ body {
   opacity: 0.85;
 }
 
-/* neon hover*/
+/* --- Tờ note preview THE WITCH: nền nâu, grid mờ, pixel màu neon --- */
 .preview-card--witch {
   --grid: 8px;
   --title-cols: 30;
@@ -267,7 +269,7 @@ body {
 }
 
 .preview-card--witch.is-enlarged {
-  transform: scale(1.03);
+  transform: scale(calc(var(--obj-scale) * 1.03));
   z-index: 6;
   background-color: var(--witch-bg);
   filter: drop-shadow(0 8px 14px rgba(231, 247, 14, 0.18));
@@ -280,7 +282,7 @@ body {
   image-rendering: pixelated;
 }
 
-/* cheeeses*/
+/* --- 4 con Mọng Cheese --- */
 .preview-card--mong-cheese {
   width: 240px;
   height: 240px;
@@ -302,7 +304,7 @@ body {
   transition: none !important;
   cursor: grabbing;
   z-index: 8;
-  transform: scale(1.05);
+  transform: scale(calc(var(--obj-scale) * 1.05));
 }
 
 .preview-card--mong-cheese:hover,
@@ -313,7 +315,7 @@ body {
 }
 
 .preview-card--mong-cheese.is-lined-up:not(.is-dragging):not(:active) {
-  transform: translateY(-4px) scale(1.05);
+  transform: translateY(-4px) scale(calc(var(--obj-scale) * 1.05));
 }
 
 .mong-cheese-img {
@@ -331,7 +333,7 @@ body {
   color: #4e4035;
 }
 
-/* play*/
+/* --- Mục PLAYGROUNDS (Stacked Toys): luôn ở lớp dưới (z-index: 1), ngang 300px, dọc tự do, thuần 1 tấm hình --- */
 .preview-card--stacked-toy {
   width: 300px;
   min-width: 300px;
@@ -358,7 +360,7 @@ body {
   transition: none !important;
   cursor: grabbing;
   z-index: 9 !important;
-  transform: scale(1.04);
+  transform: scale(calc(var(--obj-scale) * 1.04));
 }
 
 .preview-card--stacked-toy.is-stacked {
@@ -375,7 +377,7 @@ body {
   display: block;
 }
 
-/* behance*/
+/* --- Layout thẻ note nhúng Behance (embed) --- */
 .preview-card--embed {
   width: 432px;
   max-width: 94vw;
@@ -407,7 +409,7 @@ body {
   transform-origin: center center;
 }
 
-/* fridges*/
+/* --- Layout thẻ note tủ lạnh --- */
 .preview-card--fridge {
   width: 320px;
   height: auto;
@@ -421,7 +423,7 @@ body {
 }
 
 .preview-card--fridge.is-enlarged {
-  transform: none;
+  transform: scale(var(--obj-scale));
 }
 
 .fridge-match-text {
@@ -530,7 +532,6 @@ body {
   transition: opacity 1s ease-in-out;
 }
 
-/* fridge hover*/
 .preview-card--fridge.is-enlarged .fridge-visual,
 .preview-card--fridge:hover .fridge-visual {
   transform: translateX(0);
@@ -710,35 +711,54 @@ body {
 
 @media (max-width: 900px) {
   .note {
-    width: 56vw;
-    min-width: 440px;
+    width: 64vw;
+    min-width: 340px;
+  }
+}
+
+@media (max-width: 820px) {
+
+  .archive-table .col-description,
+  .archive-table .col-desc {
+    display: none;
+  }
+
+  .note {
+    width: 82vw;
+    min-width: 300px;
   }
 }
 
 @media (max-width: 600px) {
-  .note {
-    width: 95vw;
-    min-width: 0;
-    max-width: 95vw;
-    min-height: 380px;
-    padding: 14px;
-    font-size: 15px;
+
+  .archive-table .col-description,
+  .archive-table .col-desc {
+    display: none;
   }
 
-  .archive-table {
+  .note {
+    width: 94vw;
+    min-width: 0;
+    max-width: 94vw;
+    min-height: 360px;
+    padding: 14px;
     font-size: 14px;
   }
 
-  .col-posted {
-    width: 72px;
-    min-width: 72px;
-    max-width: 72px;
+  .archive-table {
+    font-size: 13.5px;
   }
 
-  .col-year {
+  .col-posted {
     width: 64px;
     min-width: 64px;
     max-width: 64px;
+  }
+
+  .col-year {
+    width: 60px;
+    min-width: 60px;
+    max-width: 60px;
   }
 
   .preview-card {
