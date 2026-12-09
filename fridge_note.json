@@ -17,11 +17,5 @@
   "fridgeImages": {
     "closed": "imgwebp/Group 9a.webp",
     "open": "imgwebp/Group 8a.webp"
-  },
-  "section": {
-    "title": "FREEZER COMPARTMENT",
-    "descriptionBefore": "Just as a freezer preserves what matters most, this compartment keeps the foundations of my practice: my experience, technical and interpersonal skills, software proficiency, and academic background. Think of it as my resume, ",
-    "descriptionHighlight": "thoughtfully stored for you to explore.",
-    "highlightBg": "imgwebp/neon.webp"
   }
 }

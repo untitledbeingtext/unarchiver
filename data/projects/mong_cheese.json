@@ -1,0 +1,25 @@
+{
+  "id": "mong_cheese",
+  "items": [
+    {
+      "type": "sprite",
+      "label": "01",
+      "img": "imgwebp/cheese.webp"
+    },
+    {
+      "type": "sprite",
+      "label": "02",
+      "img": "imgwebp/flan.webp"
+    },
+    {
+      "type": "sprite",
+      "label": "03",
+      "img": "imgwebp/mousse.webp"
+    },
+    {
+      "type": "sprite",
+      "label": "04",
+      "img": "imgwebp/tiramissu.webp"
+    }
+  ]
+}

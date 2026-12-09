@@ -1,0 +1,9 @@
+{
+  "id": "the_witch",
+  "items": [
+    {
+      "type": "witch_card",
+      "cardsSource": "./witch_cards.json"
+    }
+  ]
+}

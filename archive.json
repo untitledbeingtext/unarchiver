@@ -10,12 +10,12 @@
       "label": "Title"
     },
     {
-      "key": "description",
-      "label": "Description"
+      "key": "contained",
+      "label": "contained"
     },
     {
-      "key": "year",
-      "label": "Year"
+      "key": "date",
+      "label": "Date"
     }
   ],
   "items": [
@@ -25,6 +25,7 @@
       "title": "MULTI-DESIGN PORTFOLIO",
       "description": "Behance portfolio",
       "year": "2025",
+      "date": "10/2025",
       "url": "https://www.behance.net/gallery/235634995/2025-MULTI-DESIGN-PORTFOLIO"
     },
     {
@@ -33,6 +34,7 @@
       "title": "UNTITLED_BEING.TXT",
       "description": "web design / portfolio",
       "year": "2026",
+      "date": "01/2026",
       "url": "https://2026-multidisciplinary-portfolio.giaophng26.workers.dev/"
     },
     {
@@ -41,6 +43,7 @@
       "title": "NOTES FROM UNDERGROUND",
       "description": "Experiment with ASCII oscillation / journal",
       "year": "2026",
+      "date": "02/2026",
       "url": "https://untitledbeingtext.github.io/Notes-From-Underground/"
     },
     {
@@ -49,6 +52,7 @@
       "title": "MỌNG CHEESE",
       "description": "Experimental bakery project",
       "year": "2026",
+      "date": "03/2026",
       "url": "https://www.instagram.com/mongcheese.sg/"
     },
     {
@@ -57,14 +61,16 @@
       "title": "THE WITCH",
       "description": "Tarot reading web platform",
       "year": "2026",
+      "date": "04/2026",
       "url": "https://the-clairvoyant.giaophng26.workers.dev"
     },
     {
       "id": "playgrounds",
       "posted": false,
       "title": "PLAYGROUNDS",
-      "description": "ipromptu projects",
+      "description": "impromptu projects",
       "year": "",
+      "date": "",
       "url": ""
     }
   ]

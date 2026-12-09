@@ -1,0 +1,30 @@
+{
+  "id": "untitled_being_2026",
+  "items": [
+    {
+      "type": "fridge",
+      "backgroundColor": "#fef782",
+      "boxBg": "#f5f5dc",
+      "arrowIcon": "imgwebp/down-arrow.svg",
+      "headline": {
+        "lines": [
+          "IS SOMEBODY",
+          "GONNA MATCH",
+          "MY"
+        ],
+        "defaultWord": "FREAK?",
+        "hoverWord": "FRIDGE?",
+        "highlightBg": "#e7f70e"
+      },
+      "fridgeImages": {
+        "closed": "imgwebp/Group 9a.webp",
+        "open": "imgwebp/Group 8a.webp"
+      },
+      "compartments": [
+        "FREEZER COMPARTMENT",
+        "FRIDGE COMPARTMENT",
+        "CRISPER DRAWER"
+      ]
+    }
+  ]
+}

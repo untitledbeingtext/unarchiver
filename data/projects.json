@@ -1,0 +1,213 @@
+{
+  "header": "giaophan/portfolio_unarchiver/giao_phan_did_grow_some_plants",
+  "columns": [
+    {
+      "key": "posted",
+      "label": "Posted"
+    },
+    {
+      "key": "title",
+      "label": "Title"
+    },
+    {
+      "key": "info",
+      "label": "Info"
+    },
+    {
+      "key": "Date",
+      "label": "Date"
+    }
+  ],
+  "projects": [
+    {
+      "id": "behance_2025",
+      "posted": true,
+      "title": "MULTI-DESIGN PORTFOLIO",
+      "description": "Behance portfolio",
+      "year": "2025",
+      "date": "Sep 2025",
+      "url": "https://www.behance.net/gallery/235634995/2025-MULTI-DESIGN-PORTFOLIO",
+      "dataFile": "./data/projects/behance_2025.json"
+    },
+    {
+      "id": "untitled_being_2026",
+      "posted": true,
+      "title": "UNTITLED_BEING.TXT",
+      "description": "Web design / portfolio",
+      "year": "2026",
+      "date": "Aug 2026",
+      "url": "https://2026-multidisciplinary-portfolio.giaophng26.workers.dev/",
+      "dataFile": "./data/projects/untitled_being_2026.json"
+    },
+    {
+      "id": "ascii_experiment",
+      "posted": false,
+      "title": "NOTES FROM UNDERGROUND",
+      "description": "web design / journal / experiment",
+      "year": "2026",
+      "date": "Oct 2026",
+      "url": "https://untitledbeingtext.github.io/Notes-From-Underground/",
+      "dataFile": "./data/projects/ascii_experiment.json"
+    },
+    {
+      "id": "mong_cheese",
+      "posted": true,
+      "title": "MỌNG CHEESE",
+      "description": "experiment / branding / business operations practicum",
+      "year": "2025",
+      "date": "Mar 2025",
+      "url": "https://www.instagram.com/mongcheese.sg/",
+      "dataFile": "./data/projects/mong_cheese.json"
+    },
+    {
+      "id": "the_witch",
+      "posted": true,
+      "title": "THE WITCH",
+      "description": "Tarot reading web platform",
+      "year": "2026",
+      "date": "Nov 2026",
+      "url": "https://the-clairvoyant.giaophng26.workers.dev",
+      "dataFile": "./data/projects/the_witch.json"
+    },
+    {
+      "id": "threshole experiment",
+      "posted": false,
+      "title": "threshole experiment",
+      "description": "threshole experiment",
+      "year": "2026",
+      "date": "Nov 2026",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "Le pettit prince",
+      "posted": false,
+      "title": "le pettit prince",
+      "description": "illustrations",
+      "year": "2026",
+      "date": "Jul 2026",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "Cơm cá",
+      "posted": false,
+      "title": "Cơm cá",
+      "description": "illustrations",
+      "year": "2026",
+      "date": "Jul 2026",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "gradient maping",
+      "posted": false,
+      "title": "gradient maping",
+      "description": "illustrations / experiment",
+      "year": "2026",
+      "date": "Jun 2016",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "food fair",
+      "posted": false,
+      "title": "food fair",
+      "description": "illustrations",
+      "year": "2019",
+      "date": "Mar 2019",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2024",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2023",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2022",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2021",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2020",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2019",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2018",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2017",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    },
+    {
+      "id": "",
+      "posted": false,
+      "title": "",
+      "description": "illustrations",
+      "year": "2016",
+      "date": "",
+      "url": "",
+      "dataFile": "./data/projects/illustrations.json"
+    }
+  ]
+}
