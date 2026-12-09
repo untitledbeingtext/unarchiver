@@ -40,56 +40,56 @@
     ]
   },
   "gradient maping": {
-    "maxWidth":320,
+    "maxWidth": 240,
     "items": [
       {
         "type": "image",
         "label": "03",
         "title": "",
         "img": "imgwebp/IMG_2975.webp",
-        "maxWidth":320
+        "maxWidth": 240
       },
       {
         "type": "image",
         "label": "04",
         "title": "",
         "img": "imgwebp/IMG_3098.webp",
-        "maxWidth":320
+        "maxWidth": 240
       },
       {
         "type": "image",
         "label": "07",
         "title": "",
         "img": "imgwebp/play3.webp",
-        "maxWidth":320
+        "maxWidth": 240
       },
       {
         "type": "image",
         "label": "08",
         "title": "",
         "img": "imgwebp/IMG_2866.webp",
-        "maxWidth":320
+        "maxWidth": 240
       },
       {
         "type": "image",
         "label": "09",
         "title": "",
         "img": "imgwebp/IMG_2872.webp",
-        "maxWidth":320
+        "maxWidth": 240
       },
       {
         "type": "image",
         "label": "10",
         "title": "",
         "img": "imgwebp/IMG_2900.webp",
-        "maxWidth": 320
+        "maxWidth": 240
       },
       {
         "type": "image",
         "label": "11",
         "title": "",
         "img": "imgwebp/IMG_2901.webp",
-        "maxWidth": 320
+        "maxWidth": 240
       }
     ]
   },
